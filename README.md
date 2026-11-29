@@ -1,4 +1,4 @@
-- 👋 Hi, I’m @zjin73
+- 👋 Hi, I’m hengzi
 - 👀 I’m interested in Control theory and Applied Math 
 - 🌱 I’m currently learning System Identification 
 - 💞️ This repository includes slides written by myself for teaching task
