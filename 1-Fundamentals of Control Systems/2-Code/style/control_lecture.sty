@@ -103,7 +103,9 @@
   {\tiny\color{AccentBlue}\textbf{FUNDAMENTALS OF CONTROL SYSTEMS}}\\[0.35cm]%
   {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle}\\[0.25cm]%
   {\color{AccentBlue}\rule{2.4cm}{1.5pt}}\\[0.35cm]%
-  {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle}\\[1.0cm]%
+  \ifx\insertsubtitle\@empty\vspace*{0.5cm}\else%
+    {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle}\\[1.0cm]%
+  \fi%
   {\small\bfseries\color{InkDark}\insertauthor\par}%
   \vspace{0.12cm}%
   {\footnotesize\href{https://zjin73.github.io}{zjin73.github.io}\par}%
