@@ -1,0 +1,186 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{style/control_lecture}
+
+\renewcommand{\lecturetopic}{Topic 10: Practical Motion \& Nonlinearities}
+
+\title{Topic 10: Nonlinearities, Resonance \& Practical Motion Control}
+\subtitle{Distilled from Ellis (Ch.\ 12, 14--18)}
+\author{Fundamentals of Control Systems}
+\date{Undergraduate \& Introductory Graduate Lecture Notes}
+
+\begin{document}
+
+%----------------------------------------------------------------------
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Topic Roadmap}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Bridge to Practice:} Real hardware deviates from ideal LTI models through nonlinearities, flexible couplings, and noisy sensors.
+      \vspace{0.2cm}
+      \begin{enumerate}
+        \item Common industrial nonlinearities
+        \item Encoders, resolvers \& servomotor basics
+        \item Mechanical compliance \& resonance
+        \item Cascaded motion loops (P/PI vs.\ PI/P)
+        \item Luenberger observers for velocity estimation
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \ipadpad{5.0cm}{Lab / Industrial Commissioning Checklist}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Nonlinearities \& Servomotors}
+
+\begin{frame}{Ten Real-World Nonlinearities \& Remedies (Ellis Ch.\ 12)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.68]
+        % Saturation
+        \draw[->, InkMuted] (-1.2,0) -- (1.2,0);
+        \draw[->, InkMuted] (0,-1.0) -- (0,1.0);
+        \draw[AccentBlue, very thick] (-1.1,-0.7) -- (-0.6,-0.7) -- (0.6,0.7) -- (1.1,0.7);
+        \node[font=\tiny, InkDark] at (0,-1.25) {Saturation};
+        % Deadband
+        \begin{scope}[xshift=3.1cm]
+          \draw[->, InkMuted] (-1.2,0) -- (1.2,0);
+          \draw[->, InkMuted] (0,-1.0) -- (0,1.0);
+          \draw[AccentTeal, very thick] (-1.1,-0.7) -- (-0.35,0) -- (0.35,0) -- (1.1,0.7);
+          \node[font=\tiny, InkDark] at (0,-1.25) {Deadband / Backlash};
+        \end{scope}
+        % Friction
+        \begin{scope}[xshift=6.2cm]
+          \draw[->, InkMuted] (-1.2,0) -- (1.2,0);
+          \draw[->, InkMuted] (0,-1.0) -- (0,1.0);
+          \draw[AccentAmber, very thick] (-1.1,-0.8) -- (0,-0.45) -- (0,0.45) -- (1.1,0.8);
+          \node[font=\tiny, InkDark] at (0,-1.25) {Coulomb + Viscous Friction};
+        \end{scope}
+      \end{tikzpicture}\par}
+      \vspace{0.15cm}
+      \scriptsize
+      \textbf{Practical Strategies:}
+      \begin{itemize}
+        \item \textbf{Worst-case tuning:} Tune for maximum gain / minimum inertia.
+        \item \textbf{Gain scheduling:} Switch $(K_p, K_i)$ with operating point.
+        \item \textbf{Friction feed-forward:} Inject $\tau_c \operatorname{sgn}(\omega_r)$ to kill stick-slip.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \ipadpad{4.8cm}{Impact of Backlash on Position Loop Stability}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Feedback Sensors \& Electric Servomotor Basics}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{Optical Encoders \& Resolvers:} Position resolution $\Delta\theta$ causes quantization noise when differentiated for velocity: $\Delta\omega = \Delta\theta / T$.
+        \item \textbf{PM Servomotor Model:}
+          \begin{itemize}
+            \item Torque $\tau = K_T i_q$ (current loop inside drive).
+            \item Electrical angle vs.\ mechanical angle ($p$-pole pairs); $dq$ vector control aligns current perpendicular to rotor flux.
+          \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \ipadpad{4.8cm}{Inner Current Loop $\to$ Velocity Loop $\to$ Position Loop}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Resonance \& Cascaded Loops}
+
+\begin{frame}{Compliance \& Mechanical Resonance (Ellis Ch.\ 16)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.78]
+        \draw[thick, InkDark, fill=SoftBg] (0,0) rectangle (1.1,0.9);
+        \node[font=\scriptsize] at (0.55,0.45) {$J_M$};
+        \draw[thick, AccentBlue] (1.1,0.6) -- (1.4,0.6) -- (1.5,0.78) -- (1.7,0.42) -- (1.9,0.78) -- (2.1,0.6) -- (2.4,0.6);
+        \draw[thick, AccentTeal] (1.1,0.28) -- (2.4,0.28);
+        \node[above, font=\tiny, AccentBlue] at (1.75,0.78) {$K_s, B_s$};
+        \draw[thick, InkDark, fill=SoftBg] (2.4,0) rectangle (3.5,0.9);
+        \node[font=\scriptsize] at (2.95,0.45) {$J_L$};
+      \end{tikzpicture}\\[0.1cm]
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=6.4cm, height=2.7cm,
+          xmode=log, xmin=10, xmax=1000, ymin=-45, ymax=15,
+          xlabel={\scriptsize $\omega$ (rad/s)}, ylabel={\scriptsize $|\Omega_M/\tau|$ (dB)},
+          axis lines=left, grid=major, grid style={DotGray}
+        ]
+          \addplot[AccentBlue, very thick] coordinates {(10,-5) (60,-18) (80,-35) (100,-18) (135,8) (170,-18) (800,-35)};
+          \node[font=\tiny, AccentTeal] at (axis cs:70,-40) {$\omega_{\text{ar}}$};
+          \node[font=\tiny, AccentRed] at (axis cs:145,11) {$\omega_{\text{res}}$};
+        \end{axis}
+      \end{tikzpicture}\par}
+      \scriptsize
+      \textbf{Curing Resonance:} Lower $J_L/J_M$ ratio, stiffen coupling, add \textbf{Notch Filter} at $\omega_{\text{res}}$ or low-pass filter.
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \ipadpad{4.8cm}{Why $\omega_{\text{res}} = \sqrt{K_s\left(\frac{1}{J_M} + \frac{1}{J_L}\right)}$}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Cascaded Motion Loops \& Observer Velocity Estimation}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.72]
+        \node (r) {\tiny $\theta_r$};
+        \node[sum, right=0.25cm of r, minimum size=0.35cm] (s1) {};
+        \node[smallblock, right=0.3cm of s1] (P) {$K_{pp}$};
+        \node[sum, right=0.3cm of P, minimum size=0.35cm] (s2) {};
+        \node[smallblock, right=0.3cm of s2] (PI) {PI Vel};
+        \node[smallblock, right=0.3cm of PI] (M) {Motor};
+        \node[branch, right=0.25cm of M] (b1) {};
+        \node[right=0.25cm of b1] (y) {\tiny $\theta$};
+        \draw[ctrl] (r) -- (s1);
+        \draw[ctrl] (s1) -- (P);
+        \draw[ctrl] (P) -- (s2);
+        \draw[ctrl] (s2) -- (PI);
+        \draw[ctrl] (PI) -- (M);
+        \draw[ctrl] (M) -- (y);
+        \draw[ctrl] (b1) -- ++(0,-0.48) -| (s2);
+        \draw[ctrl] (b1) -- ++(0,-0.82) -| (s1);
+      \end{tikzpicture}\par}
+      \vspace{0.1cm}
+      \scriptsize
+      \begin{itemize}
+        \item \textbf{P/PI Position Loop:} Inner PI velocity loop (fast) + outer P position loop + velocity/accel feed-forward.
+        \item \textbf{Luenberger Observer (Ellis Ch.\ 18):} Blends encoder position + motor torque command $\tau$ to estimate $\hat{\omega}$ with \textbf{near-zero phase lag} and low quantization noise!
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \ipadpad{4.8cm}{Sketch Observer Velocity Estimator Block Diagram}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{In-Class Case Study: Commissioning a Resonant Servo Axis}
+  \small
+  A servo axis exhibits a $180\text{ Hz}$ mechanical resonance when raising velocity loop gain, plus slow tracking lag during trapezoidal motion profiles.
+  \begin{enumerate}
+    \item Propose a step-by-step commissioning sequence (filters, inner PI, outer P, feed-forward).
+    \item How does replacing simple difference velocity $\frac{\theta[k]-\theta[k-1]}{T}$ with a Luenberger observer allow higher bandwidth?
+  \end{enumerate}
+  \vspace{0.1cm}
+  \ipadpad{3.4cm}{Live Commissioning Plan on iPad}
+\end{frame}
+
+\end{document}

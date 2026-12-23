@@ -1,0 +1,231 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{style/control_lecture}
+
+\renewcommand{\lecturetopic}{Topic 03: Time Response \& Stability}
+
+\title{Topic 03: Time-Domain Response, Stability \& Steady-State Error}
+\subtitle{Distilled from Ogata (Ch.\ 5), Stefani et al.\ (Ch.\ 2--3), and Ellis (Ch.\ 2)}
+\author{Fundamentals of Control Systems}
+\date{Undergraduate \& Introductory Graduate Lecture Notes}
+
+\begin{document}
+
+%----------------------------------------------------------------------
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Topic Roadmap}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Goal:} Connect pole locations in the $s$-plane to transient speed, overshoot, stability, and tracking accuracy.
+      \vspace{0.25cm}
+      \begin{enumerate}
+        \item Poles, zeros \& $s$-plane geometry
+        \item First-order \& second-order step responses
+        \item Higher-order systems \& dominant poles
+        \item Routh-Hurwitz stability criterion
+        \item System type, error constants \& sensitivity
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \ipadpad{5.0cm}{Time Specs vs.\ Pole Locations Summary}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Poles, Zeros \& First-Order Systems}
+
+\begin{frame}{The $s$-Plane Map: Pole Location $\leftrightarrow$ Time Mode}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.95]
+        \draw[->, InkDark] (-3.2,0) -- (1.4,0) node[right, font=\scriptsize]{$\sigma$};
+        \draw[->, InkDark] (0,-1.8) -- (0,1.9) node[above, font=\scriptsize]{$j\omega$};
+        \fill[SoftBlueBg, opacity=0.6] (-3.1,-1.7) rectangle (0,1.75);
+        \node[font=\tiny, AccentBlue] at (-1.6,1.55) {Stable LHP ($\sigma < 0$)};
+        \node[font=\tiny, AccentRed] at (0.75,1.55) {RHP};
+        % Complex pair
+        \node[AccentBlue, font=\small] at (-1.4,0.95) {$\times$};
+        \node[AccentBlue, font=\small] at (-1.4,-0.95) {$\times$};
+        \draw[dashed, InkMuted] (0,0) -- (-1.4,0.95);
+        \draw[dashed, BorderGray] (-1.4,0) -- (-1.4,0.95) -- (0,0.95);
+        \node[left, font=\tiny, InkDark] at (0,0.95) {$\omega_d$};
+        \node[below, font=\tiny, InkDark] at (-1.4,0) {$-\zeta\omega_n$};
+        \node[font=\tiny, AccentTeal] at (-0.42,0.22) {$\theta$};
+        % Unstable pole
+        \node[AccentRed, font=\small] at (0.7,0.6) {$\times$};
+        \node[AccentRed, font=\small] at (0.7,-0.6) {$\times$};
+      \end{tikzpicture}\par}
+      \begin{takeaway}
+        $s = -\zeta\omega_n \pm j\omega_n\sqrt{1-\zeta^2}$,\; $\cos\theta = \zeta$,\; $r = \omega_n$.
+      \end{takeaway}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \ipadpad{4.8cm}{Sketch Impulse Modes for Each Region}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{First-Order System Step Response}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=6.3cm, height=3.5cm,
+          xlabel={\scriptsize $t / \tau$}, ylabel={\scriptsize $y(t)$},
+          xmin=0, xmax=5, ymin=0, ymax=1.2,
+          xtick={1,2,3,4}, ytick={0.632, 1},
+          yticklabels={\scriptsize $0.632$, \scriptsize $1$},
+          axis lines=left
+        ]
+          \addplot[AccentBlue, very thick, domain=0:5, samples=60] {1 - exp(-x)};
+          \addplot[dashed, InkMuted, domain=0:5] {1};
+          \addplot[dashed, AccentTeal] coordinates {(1,0) (1,0.632) (0,0.632)};
+          \addplot[dashed, AccentAmber] coordinates {(4,0) (4,0.982) (0,0.982)};
+          \addplot[InkMuted, dotted, thick, domain=0:1.2] {x};
+        \end{axis}
+      \end{tikzpicture}\par}
+      \begin{keybox}[First-Order Prototypes]
+        \scriptsize
+        $G(s) = \frac{K}{\tau s + 1} \implies y_{\text{step}}(t) = K\left(1 - e^{-t/\tau}\right)$\\
+        Time constant $\tau$: $63.2\%$;\quad Settling ($2\%$): $t_s \approx 4\tau$.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \ipadpad{4.8cm}{Closed-Loop Bandwidth vs.\ $\tau$}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Second-Order Systems}
+
+\begin{frame}{Second-Order Step Response \& Performance Specs}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=6.8cm, height=3.4cm,
+          xlabel={\scriptsize Time $t$}, ylabel={\scriptsize $y(t)$},
+          xmin=0, xmax=7, ymin=0, ymax=1.45,
+          xtick=\empty, ytick={1, 1.25}, yticklabels={\scriptsize $1$, \scriptsize $1+M_p$},
+          axis lines=left
+        ]
+          \addplot[AccentBlue, very thick, domain=0:7, samples=100]
+            {1 - exp(-0.55*x)*(cos(deg(1.3*x)) + 0.423*sin(deg(1.3*x)))};
+          \addplot[dashed, InkMuted, domain=0:7] {1};
+          \addplot[dotted, AccentTeal, thick, domain=0:7] {1.02};
+          \addplot[dotted, AccentTeal, thick, domain=0:7] {0.98};
+          \draw[AccentAmber, <->] (axis cs:2.42,1) -- node[right, font=\tiny]{$M_p$} (axis cs:2.42,1.25);
+        \end{axis}
+      \end{tikzpicture}\par}
+      \begin{keybox}[Standard Prototype ($0 < \zeta < 1$)]
+        \scriptsize
+        \[
+          G(s) = \frac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2}
+        \]
+        $M_p = e^{-\pi\zeta/\sqrt{1-\zeta^2}}$,\quad $t_p = \frac{\pi}{\omega_d}$,\quad $t_s(2\%) \approx \frac{4}{\zeta\omega_n}$.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \ipadpad{4.8cm}{Damping Cases: $\zeta=0,\; <1,\; =1,\; >1$}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Higher-Order Systems, Extra Poles \& Zeros}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{Dominant Pole Approximation:} If non-dominant poles satisfy $|\re(p_3)| \ge 5|\re(p_{1,2})|$, 2nd-order specs hold closely.
+        \item \textbf{Added LHP Pole:} Slows down response, reduces overshoot.
+        \item \textbf{Added LHP Zero:} Speeds up rise time, \textbf{increases overshoot}.
+        \item \textbf{Added RHP Zero (Non-minimum phase):} Causes initial \textbf{undershoot} (wrong-way response).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \ipadpad{4.8cm}{Sketch Effect of Zero Near Dominant Poles}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Routh-Hurwitz Stability Criterion}
+
+\begin{frame}{Routh-Hurwitz Stability Test}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \scriptsize
+      Characteristic poly: $a_n s^n + a_{n-1}s^{n-1} + \dots + a_0 = 0$.
+      \begin{itemize}\setlength{\itemsep}{1.5pt}
+        \item \textbf{Necessary:} all $a_i > 0$ (no missing terms).
+        \item \textbf{Routh Array:} \# RHP roots $=$ \# \textbf{sign changes} in 1st column.
+        \item \textbf{Case 1 (Zero in 1st col):} Replace $0$ with $\epsilon \to 0^+$.
+        \item \textbf{Case 2 (Row of zeros):} Symmetric roots; differentiate auxiliary $A(s)$.
+        \item \textbf{Kharitonov:} 4 extreme polynomials ensure interval stability.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \ipadpad{4.4cm}{Construct Routh Array for $s^3 + 3s^2 + 2s + K = 0$}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Steady-State Error \& Sensitivity}
+
+\begin{frame}{System Type, Error Constants \& Sensitivity}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \scriptsize
+      Unity feedback $E(s) = \frac{R(s)}{1 + G(s)}$, open-loop $G(s)$ with $N$ poles at $s=0$ (Type $N$):
+      \vspace{0.08cm}
+      {\centering
+      \begin{tabular}{@{}lccc@{}}
+        \toprule
+        \textbf{Input $r(t)$} & \textbf{Type 0} & \textbf{Type 1} & \textbf{Type 2} \\
+        \midrule
+        Step ($1$) & $\frac{1}{1+K_p}$ & $0$ & $0$ \\
+        Ramp ($t$) & $\infty$ & $\frac{1}{K_v}$ & $0$ \\
+        Parabola ($\frac{1}{2}t^2$) & $\infty$ & $\infty$ & $\frac{1}{K_a}$ \\
+        \bottomrule
+      \end{tabular}\par}
+      \vspace{0.08cm}
+      \begin{keybox}[Static Error Constants \& Sensitivity]
+        \scriptsize
+        $K_p = \lim_{s\to 0} G$,\quad $K_v = \lim_{s\to 0} sG$,\quad $K_a = \lim_{s\to 0} s^2 G$\\[2pt]
+        $S_G^T = \frac{\partial T / T}{\partial G / G} = \frac{1}{1 + G(s)H(s)}$
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \ipadpad{4.6cm}{Derive $e_{ss}$ via Final Value Theorem}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{In-Class Example: Stability Range \& Error Specs}
+  \small
+  Consider a unity-feedback system with plant
+  \[
+    G(s) = \frac{K}{s(s+2)(s+5)}.
+  \]
+  \begin{enumerate}
+    \item Find the range of $K > 0$ for closed-loop stability using Routh-Hurwitz.
+    \item At what $K$ and frequency $\omega$ does the system oscillate marginally?
+    \item Choose $K$ so the steady-state ramp error satisfies $e_{ss} \le 0.1$, and check stability.
+  \end{enumerate}
+  \vspace{0.1cm}
+  \ipadpad{2.85cm}{Live Derivation on iPad}
+\end{frame}
+
+\end{document}

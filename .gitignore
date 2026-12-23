@@ -1,0 +1,18 @@
+.DS_Store
+**/.DS_Store
+
+# LaTeX / Beamer build artifacts
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.bbl
+*.blg
+*.dvi
+*.ps

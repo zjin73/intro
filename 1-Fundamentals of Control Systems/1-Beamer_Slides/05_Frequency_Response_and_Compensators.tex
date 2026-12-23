@@ -1,0 +1,207 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{style/control_lecture}
+
+\renewcommand{\lecturetopic}{Topic 05: Frequency Response}
+
+\title{Topic 05: Frequency-Response Analysis, Nyquist \& Bode Design}
+\subtitle{Distilled from Ogata (Ch.\ 7), Stefani et al.\ (Ch.\ 6--7), and Ellis (Ch.\ 3, 9)}
+\author{Fundamentals of Control Systems}
+\date{Undergraduate \& Introductory Graduate Lecture Notes}
+
+\begin{document}
+
+%----------------------------------------------------------------------
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Topic Roadmap}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Idea:} Probe an LTI system with sinusoids $\sin(\omega t)$ across $\omega \in (0,\infty)$ to measure stability margins and shape performance.
+      \vspace{0.25cm}
+      \begin{enumerate}
+        \item Sinusoidal steady-state response $G(j\omega)$
+        \item Bode plots (magnitude in dB \& phase)
+        \item Nyquist stability criterion ($N = Z - P$)
+        \item Gain Margin (GM) \& Phase Margin (PM)
+        \item Bode Lead/Lag design \& loop filters
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \ipadpad{5.0cm}{Why Frequency Methods Excels in Industry}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Sinusoidal Response \& Bode Plots}
+
+\begin{frame}{Sinusoidal Steady-State Response \& Bode Basics}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[Frequency Response Theorem]
+        \scriptsize
+        For stable $G(s)$ with input $u(t) = A\sin(\omega t)$:
+        \[
+          y_{ss}(t) = A |G(j\omega)| \sin\big(\omega t + \angle G(j\omega)\big)
+        \]
+      \end{keybox}
+      \vspace{0.1cm}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=6.6cm, height=3.1cm,
+          xmode=log, xmin=0.1, xmax=100, ymin=-45, ymax=15,
+          xlabel={\scriptsize $\omega$ (rad/s)}, ylabel={\scriptsize $|G(j\omega)|$ (dB)},
+          axis lines=left, grid=major, grid style={DotGray}
+        ]
+          \addplot[AccentBlue, very thick, domain=0.1:100, samples=80]
+            {20*log10(1/sqrt(1 + (x/1)^2))};
+          \addplot[dashed, AccentAmber, thick] coordinates {(0.1,0) (1,0) (100,-40)};
+          \node[font=\tiny, AccentAmber] at (axis cs:18,-10) {$-20\text{ dB/dec}$};
+        \end{axis}
+      \end{tikzpicture}\par}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \ipadpad{4.8cm}{Sketch Phase $\angle\frac{1}{j\omega\tau+1}$ ($0^\circ \to -45^\circ \to -90^\circ$)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Bode Building Blocks (Asymptotic Slopes)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \scriptsize
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        \textbf{Factor} & \textbf{Mag.\ Slope} & \textbf{Phase Shift} \\
+        \midrule
+        Gain $K$ & $20\log_{10}K$ (flat) & $0^\circ$ ($K>0$) \\
+        Integrator $1/s$ & $-20\text{ dB/dec}$ & $-90^\circ$ \\
+        Real Pole $\frac{1}{s/\omega_c + 1}$ & $0 \to -20\text{ dB/dec}$ & $0^\circ \to -90^\circ$ \\
+        Real Zero $(s/\omega_c + 1)$ & $0 \to +20\text{ dB/dec}$ & $0^\circ \to +90^\circ$ \\
+        Complex Poles ($\omega_n, \zeta$) & $0 \to -40\text{ dB/dec}$ & $0^\circ \to -180^\circ$ \\
+        Delay $e^{-sT}$ & $0\text{ dB}$ (flat) & $-\omega T \cdot \frac{180^\circ}{\pi}$ \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \ipadpad{4.8cm}{Sketch Asymptotes for $G(s)=\frac{10}{s(s+1)(s+10)}$}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Nyquist Criterion \& Margins}
+
+\begin{frame}{Nyquist Stability Criterion ($N = Z - P$)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Argument Principle for $1 + L(s)$]
+        \scriptsize
+        As $s$ traverses the RHP contour clockwise: $Z = N + P$.
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item $P$: open-loop RHP poles of $L(s) = G(s)H(s)$.
+          \item $N$: net \textbf{clockwise} encirclements of $-1 + j0$.
+          \item \textbf{Closed-loop stable $\iff Z = 0 \iff N = -P$.}
+        \end{itemize}
+      \end{keybox}
+      \vspace{0.05cm}
+      \scriptsize
+      When $P = 0$, closed-loop is stable iff $L(j\omega)$ does \textbf{not} encircle $-1+j0$.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.62]
+        \draw[->, InkDark] (-2.4,0) -- (1.0,0) node[right, font=\tiny]{Re};
+        \draw[->, InkDark] (0,-1.8) -- (0,1.2) node[above, font=\tiny]{Im};
+        \draw[dashed, BorderGray] (0,0) circle (1.2);
+        \fill[AccentRed] (-1.2,0) circle (2pt) node[above left, font=\tiny, AccentRed]{$-1+j0$};
+        \draw[very thick, AccentBlue, postaction={decorate},
+          decoration={markings, mark=at position 0.45 with {\arrow{Stealth}}}]
+          (0,-1.7) .. controls (-0.8,-1.5) and (-0.9,-0.5) .. (-0.65,0) .. controls (-0.4,0.3) and (-0.1,0.1) .. (0,0);
+        \node[font=\tiny, AccentBlue] at (-1.4,-1.2) {$L(j\omega)$};
+      \end{tikzpicture}\par}
+      \ipadpad{1.2cm}{Identify GM \& PM on Polar Plot}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Gain Margin (GM) \& Phase Margin (PM)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=6.6cm, height=2.2cm,
+          xmode=log, xmin=0.2, xmax=20, ymin=-25, ymax=20,
+          ytick={0}, ylabel={\scriptsize Mag (dB)}, xticklabels=\empty,
+          axis lines=left, grid=major, grid style={DotGray}
+        ]
+          \addplot[AccentBlue, very thick, domain=0.2:20, samples=60] {20*log10(2/(x*sqrt(1+x^2)))};
+          \draw[dashed, InkMuted] (axis cs:0.2,0) -- (axis cs:20,0);
+          \draw[AccentTeal, <->, thick] (axis cs:4,-14) -- node[right, font=\tiny]{GM} (axis cs:4,0);
+        \end{axis}
+      \end{tikzpicture}\\[0.05cm]
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=6.6cm, height=2.2cm,
+          xmode=log, xmin=0.2, xmax=20, ymin=-210, ymax=-80,
+          ytick={-180}, xlabel={\scriptsize $\omega$}, ylabel={\scriptsize Phase ($^\circ$)},
+          axis lines=left, grid=major, grid style={DotGray}
+        ]
+          \addplot[AccentBlue, very thick, domain=0.2:20, samples=60] {-90 - atan(x) - atan(0.25*x)};
+          \draw[dashed, InkMuted] (axis cs:0.2,-180) -- (axis cs:20,-180);
+          \draw[AccentAmber, <->, thick] (axis cs:1.3,-180) -- node[right, font=\tiny]{PM} (axis cs:1.3,-148);
+        \end{axis}
+      \end{tikzpicture}\par}
+      \scriptsize
+      \textbf{Rule of Thumb (Ellis / Ogata):} Target $\text{PM} \in [45^\circ, 65^\circ]$, $\text{GM} \ge 6\text{ dB}$ ($\approx \zeta \approx \text{PM}/100$).
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \ipadpad{4.8cm}{Closed-Loop Bandwidth $\omega_{BW}$ vs.\ Crossover $\omega_{gc}$}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Frequency-Domain Design \& Filters}
+
+\begin{frame}{Bode Compensation: Lead, Lag \& Loop Filters}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{Phase-Lead} $\alpha \frac{\tau s + 1}{\alpha\tau s + 1}$ ($\alpha < 1$):
+          \begin{itemize}
+            \item Adds peak phase boost $\phi_m = \arcsin\frac{1-\alpha}{1+\alpha}$ at $\omega_m = \frac{1}{\tau\sqrt{\alpha}}$.
+            \item Increases $\omega_{gc}$ (faster) and PM.
+          \end{itemize}
+        \item \textbf{Phase-Lag} ($\beta > 1$): Attenuates high-freq gain to lower $\omega_{gc}$ into higher-PM region while keeping high DC gain.
+        \item \textbf{Loop Filters (Ellis Ch.\ 9):} Low-pass (noise), Notch (structural resonance).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \ipadpad{4.8cm}{Sketch Lead Bode Mag + Phase Boost}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{In-Class Example: Open-Loop Bode Tuning}
+  \small
+  Given $G(s) = \frac{K}{s(s+1)(s+5)}$:
+  \begin{enumerate}
+    \item Sketch the Bode magnitude and phase for $K=5$.
+    \item Determine the gain crossover $\omega_{gc}$, phase margin PM, and gain margin GM.
+    \item How should we adjust $K$ (or insert a lead compensator) to achieve $\text{PM} \ge 45^\circ$?
+  \end{enumerate}
+  \vspace{0.1cm}
+  \ipadpad{3.4cm}{Live Derivation on iPad}
+\end{frame}
+
+\end{document}
