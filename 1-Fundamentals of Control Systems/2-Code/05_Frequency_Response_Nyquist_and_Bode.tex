@@ -1,0 +1,180 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{style/control_lecture}
+
+\renewcommand{\lecturetopic}{Module 05: Frequency Response, Nyquist \& Bode}
+
+\title{Module 05: Frequency-Response Analysis, Nyquist \& Bode Design}
+\author{Zhiheng Jin}
+\date{Fundamentals of Control Systems}
+
+\begin{document}
+
+%----------------------------------------------------------------------
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Module Outline}
+  \begin{enumerate}\setlength{\itemsep}{5pt}
+    \item \textbf{Sinusoidal Steady-State Response:} phasors, Bode decibels \& asymptotic building blocks
+    \item \textbf{Closed-Loop Frequency Specs:} resonant peak $M_r$, $\omega_r$, bandwidth $\omega_{BW}$
+    \item \textbf{Nyquist Stability Criterion:} Cauchy Argument Principle ($Z = N + P$)
+    \item \textbf{Relative Stability Margins:} Gain Margin (GM) \& Phase Margin (PM)
+    \item \textbf{Bode Compensator Design:} exact Lead, Lag \& Notch filter equations (Ogata Ch.\ 7 \& Ellis Ch.\ 3, 9)
+  \end{enumerate}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Sinusoidal Response \& Bode Diagrams}
+
+\begin{frame}{Sinusoidal Steady State \& Bode Building Blocks}
+  For stable LTI $G(s)$ driven by $u(t) = A\sin\omega t$, steady-state output is $y_{ss}(t) = A|G(j\omega)|\sin\big(\omega t + \angle G(j\omega)\big)$.
+  \vspace{0.15cm}
+  \begin{center}
+    \scriptsize
+    \begin{tabular}{@{}llll@{}}
+      \toprule
+      \textbf{Factor} & \textbf{Mag.\ (dB) / Slope} & \textbf{Corner Freq.} & \textbf{Phase Shift} \\
+      \midrule
+      Gain $K$ & $20\log_{10}K$ (flat) & --- & $0^\circ$ ($K>0$) \\
+      Pole/Zero at origin $s^{\mp N}$ & $\mp 20N\text{ dB/dec}$ & $0\text{ dB}$ at $\omega=1$ & $\mp 90^\circ N$ \\
+      1st-order $(1 + s/\omega_c)^{\mp 1}$ & $0 \to \mp 20\text{ dB/dec}$ & $\omega_c$ ($\mp 3\text{ dB}$ error) & $0^\circ \to \mp 90^\circ$ ($-\!45^\circ$ at $\omega_c$) \\
+      2nd-order $\big(\frac{s^2}{\omega_n^2}+\frac{2\zeta s}{\omega_n}+1\big)^{-1}$ & $0 \to -40\text{ dB/dec}$ & $\omega_n$ ($-20\log_{10}(2\zeta)$) & $0^\circ \to -180^\circ$ ($-\!90^\circ$ at $\omega_n$) \\
+      Time delay $e^{-sT}$ & $0\text{ dB}$ (flat) & --- & $-\omega T \cdot \frac{180^\circ}{\pi}$ \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Closed-Loop Frequency Response ($M_r$, $\omega_r$, $\omega_{BW}$)}
+  For standard 2nd-order $T(s) = \dfrac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2}$:
+  \vspace{0.15cm}
+  \begin{keybox}[Correlation Between Frequency \& Time Domains (Ogata Sec.\ 7-8)]
+    \footnotesize
+    \begin{itemize}\setlength{\itemsep}{4pt}
+      \item \textbf{Resonant Frequency} ($0 < \zeta < 0.707$): $\omega_r = \omega_n\sqrt{1 - 2\zeta^2}$.
+      \item \textbf{Resonant Peak:} $M_r = |T(j\omega_r)| = \dfrac{1}{2\zeta\sqrt{1-\zeta^2}}$ (large $M_r \iff$ large step overshoot $M_p$; target $M_r \in [1.0, 1.4]$, i.e.\ $0\text{--}3\text{ dB}$ peaking).
+      \item \textbf{Bandwidth $\omega_{BW}$:} frequency where $|T(j\omega_{BW})| = \frac{1}{\sqrt{2}}$ ($-3\text{ dB}$). Larger $\omega_{BW} \implies$ faster rise time $t_r$, higher noise sensitivity.
+    \end{itemize}
+  \end{keybox}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Nyquist Criterion \& Margins}
+
+\begin{frame}{Nyquist Stability Criterion ($Z = N + P$)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[Cauchy Argument Principle Applied to $1 + L(s)$]
+        \footnotesize
+        Let $s$ traverse the clockwise RHP Nyquist contour (indenting left/right around any $j\omega$-axis poles of $L(s) = G(s)H(s)$), giving $Z = N + P$:
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item $P$: \# open-loop poles of $L(s)$ inside RHP.
+          \item $N$: net \textbf{clockwise} encirclements of $-1 + j0$ by $L(j\omega)$.
+          \item $Z$: \# unstable closed-loop poles $\implies$ \textbf{stable iff $Z = 0$ ($N = -P$)}.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.9]
+        \draw[->, InkDark] (-2.4,0) -- (1.0,0) node[right, font=\tiny]{Re};
+        \draw[->, InkDark] (0,-1.8) -- (0,1.2) node[above, font=\tiny]{Im};
+        \draw[dashed, BorderGray] (0,0) circle (1.2);
+        \fill[AccentRed] (-1.2,0) circle (2pt) node[above left, font=\tiny, AccentRed]{$-1+j0$};
+        \draw[very thick, AccentBlue, postaction={decorate},
+          decoration={markings, mark=at position 0.45 with {\arrow{Stealth}}}]
+          (0,-1.7) .. controls (-0.8,-1.5) and (-0.9,-0.5) .. (-0.65,0) .. controls (-0.4,0.3) and (-0.1,0.1) .. (0,0);
+        \node[font=\tiny, AccentBlue] at (-1.4,-1.2) {$L(j\omega)$};
+      \end{tikzpicture}\par}
+      \scriptsize
+      When $P=0$, stable iff $L(j\omega)$ does not encircle $-1+j0$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Gain Margin (GM) \& Phase Margin (PM)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=6.4cm, height=2.0cm,
+          xmode=log, xmin=0.2, xmax=20, ymin=-28, ymax=22,
+          ytick={0}, ylabel={\scriptsize Mag (dB)}, xticklabels=\empty,
+          axis lines=left, grid=major, grid style={BorderGray!50}
+        ]
+          \addplot[AccentBlue, very thick, domain=0.2:20, samples=60] {20*log10(2/(x*sqrt(1+x^2)))};
+          \draw[dashed, InkMuted] (axis cs:0.2,0) -- (axis cs:20,0);
+          \draw[AccentTeal, <->, thick] (axis cs:2,-7) -- node[right, font=\tiny]{GM} (axis cs:2,0);
+        \end{axis}
+      \end{tikzpicture}\\[0.05cm]
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=6.4cm, height=2.0cm,
+          xmode=log, xmin=0.2, xmax=20, ymin=-220, ymax=-85,
+          ytick={-180}, xlabel={\scriptsize $\omega$}, ylabel={\scriptsize Phase ($^\circ$)},
+          axis lines=left, grid=major, grid style={BorderGray!50}
+        ]
+          \addplot[AccentBlue, very thick, domain=0.2:20, samples=60] {-90 - atan(x) - atan(0.25*x)};
+          \draw[dashed, InkMuted] (axis cs:0.2,-180) -- (axis cs:20,-180);
+          \draw[AccentAmber, <->, thick] (axis cs:1.27,-180) -- node[right, font=\tiny]{PM} (axis cs:1.27,-159);
+        \end{axis}
+      \end{tikzpicture}\par}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{keybox}[Margin Definitions (Ogata \& Ellis)]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Gain Crossover $\omega_{gc}$:} $|L(j\omega_{gc})| = 1$ ($0\text{ dB}$).\\
+            $\text{PM} = 180^\circ + \angle L(j\omega_{gc})$.
+          \item \textbf{Phase Crossover $\omega_{pc}$:} $\angle L(j\omega_{pc}) = -180^\circ$.\\
+            $\text{GM} = \frac{1}{|L(j\omega_{pc})|}$,\; $\text{GM}_{\text{dB}} = -20\log_{10}|L(j\omega_{pc})|$.
+          \item \textbf{Rules of Thumb:} $\text{PM} \in [45^\circ, 65^\circ]$, $\text{GM} \ge 10\text{ dB}$; $\zeta \approx \frac{\text{PM}}{100}$ ($< 70^\circ$).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Bode Compensator Design}
+
+\begin{frame}{Bode Phase-Lead \& Phase-Lag Formulas (Ogata Sec.\ 7-11, 7-12)}
+  \begin{keybox}[Phase-Lead Compensator $G_c(s) = K_c \alpha \frac{Ts + 1}{\alpha Ts + 1}$ ($0 < \alpha < 1$, $K = K_c\alpha$)]
+    \footnotesize
+    \begin{itemize}\setlength{\itemsep}{3pt}
+      \item Max phase lead $\phi_m$ occurs at geometric mean $\omega_m = \dfrac{1}{T\sqrt{\alpha}}$:
+        \[
+          \sin\phi_m = \frac{1-\alpha}{1+\alpha} \;\iff\; \alpha = \frac{1 - \sin\phi_m}{1 + \sin\phi_m}, \qquad
+          \left|\frac{1+j\omega_m T}{1+j\omega_m\alpha T}\right| = \frac{1}{\sqrt{\alpha}}
+        \]
+      \item \textbf{Design Steps:} (1) Set $K$ for $K_v$; (2) Find needed phase $\phi_m = \text{PM}_{\text{req}} - \text{PM}_1 + 5^\circ\text{--}12^\circ$ and $\alpha$; (3) Pick new $\omega_{gc}' = \omega_m$ where $|K G(j\omega_m)|_{\text{dB}} = -20\log_{10}(1/\sqrt{\alpha})$; (4) $T = \frac{1}{\omega_m\sqrt{\alpha}}$.
+    \end{itemize}
+  \end{keybox}
+  \vspace{0.1cm}
+  \footnotesize
+  \textbf{Phase-Lag ($\beta > 1$):} Places $\frac{Ts+1}{\beta Ts+1}$ \emph{one decade below} $\omega_{gc}'$ so it adds $-20\log_{10}\beta$ high-freq attenuation (pulling $\omega_{gc}'$ left to where $\angle G$ gives enough PM) with $\le 6^\circ$ phase loss.
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Worked Design: Bode Lead Compensator (Ogata Ex.\ 7-26)}
+  Given $G(s) = \dfrac{4}{s(s+2)}$, design $G_c(s) = K_c \alpha \dfrac{Ts+1}{\alpha Ts+1}$ for $K_v = 20\text{ s}^{-1}$ and $\text{PM} \ge 50^\circ$:
+  \vspace{0.1cm}
+  \footnotesize
+  \begin{enumerate}\setlength{\itemsep}{4pt}
+    \item \textbf{Static gain:} $K_v = \lim_{s\to 0} s K G(s) = 2K = 20 \implies K = 10$,\; $G_1(s) = \dfrac{40}{s(s+2)}$.
+    \item \textbf{Uncompensated PM of $G_1$:} $\omega_{gc} \approx 6.2\text{ rad/s}$, $\text{PM}_1 = 17^\circ \implies$ need $33^\circ + 5^\circ = 38^\circ$.
+    \item \textbf{Attenuation $\alpha$:} $\alpha = \dfrac{1-\sin 38^\circ}{1+\sin 38^\circ} = 0.24$,\; $20\log_{10}(1/\sqrt{\alpha}) = +6.2\text{ dB}$.
+    \item \textbf{New crossover:} Find $\omega_m$ where $|G_1(j\omega_m)|_{\text{dB}} = -6.2\text{ dB} \implies \omega_m = 9\text{ rad/s}$.
+    \item \textbf{Corner frequencies:} $\dfrac{1}{T} = \omega_m\sqrt{\alpha} = 4.41$,\; $\dfrac{1}{\alpha T} = \dfrac{\omega_m}{\sqrt{\alpha}} = 18.4$,\; $K_c = \dfrac{10}{0.24} = 41.7$:
+      \[
+        G_c(s) = 41.7\,\frac{0.227s + 1}{0.054s + 1} = 41.7\,\frac{s + 4.41}{s + 18.4}
+      \]
+  \end{enumerate}
+\end{frame}
+
+\end{document}

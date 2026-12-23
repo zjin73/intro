@@ -1,0 +1,223 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{style/control_lecture}
+
+\renewcommand{\lecturetopic}{Module 01: Control Foundations \& Laplace Transform}
+
+\title{Module 01: Control Systems \& Mathematical Foundations}
+\author{Zhiheng Jin}
+\date{Fundamentals of Control Systems}
+
+\begin{document}
+
+%----------------------------------------------------------------------
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Module Outline}
+  \begin{enumerate}\setlength{\itemsep}{6pt}
+    \item \textbf{Control System Anatomy:} plant, actuator, sensor, reference, disturbance
+    \item \textbf{Open-Loop vs.\ Closed-Loop:} tracking, disturbance attenuation, sensitivity
+    \item \textbf{Laplace Transform:} definition, core properties, Initial \& Final Value Theorems
+    \item \textbf{Essential Transform Table \& Partial Fractions:} poles, residues, inverse transform
+    \item \textbf{Worked Examples:} sensitivity comparison \& solving LTI differential equations
+  \end{enumerate}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Feedback Control Architecture}
+
+\begin{frame}{Anatomy of a Feedback Control System}
+  \begin{center}
+    \begin{tikzpicture}[node distance=1.0cm]
+      \node (r) {\small $R(s)$};
+      \node[sum, right=0.9cm of r] (sum) {};
+      \node[block, right=0.75cm of sum, minimum height=0.72cm] (C) {Controller\\$G_c(s)$};
+      \node[block, right=0.85cm of C, minimum height=0.72cm] (P) {Plant\\$G_p(s)$};
+      \node[sum, right=0.8cm of P] (dsum) {};
+      \node[branch, right=0.7cm of dsum] (br) {};
+      \node[right=0.7cm of br] (y) {\small $Y(s)$};
+      \node[above=0.5cm of dsum] (d) {\scriptsize $D(s)$ (disturbance)};
+      \node[smallblock, below=0.55cm of P] (H) {Sensor $H(s)$};
+
+      \draw[ctrl] (r) -- node[above, pos=0.85, font=\tiny]{$+$} (sum);
+      \draw[ctrl] (sum) -- node[above, font=\scriptsize]{$E(s)$} (C);
+      \draw[ctrl] (C) -- node[above, font=\scriptsize]{$U(s)$} (P);
+      \draw[ctrl] (P) -- node[above, pos=0.78, font=\tiny]{$+$} (dsum);
+      \draw[ctrl] (d) -- node[right, pos=0.75, font=\tiny]{$+$} (dsum);
+      \draw[ctrl] (dsum) -- (y);
+      \draw[ctrl] (br) |- (H);
+      \draw[ctrl] (H) -| node[pos=0.92, right, font=\tiny]{$-$} (sum);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.1cm}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{3pt}
+    \item \textbf{Plant $G_p(s)$:} physical process; \textbf{Controlled variable $Y(s)$}; \textbf{Manipulated input $U(s)$}.
+    \item \textbf{Actuating error:} $E(s) = R(s) - H(s)Y(s)$ (unity feedback when $H(s)=1$).
+    \item \textbf{Disturbance $D(s)$:} unmeasured external load or internal perturbation.
+  \end{itemize}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Open-Loop vs.\ Closed-Loop Transfer Relations}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Open-Loop System]
+        \footnotesize
+        $Y(s) = G_c(s)G_p(s)R(s) + D(s)$
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item Output is \textbf{not measured}; accuracy relies strictly on calibration.
+          \item Simple, low cost, no feedback instability.
+          \item Sensitive to $D(s)$ and changes in $G_p(s)$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Closed-Loop System (Superposition)]
+        \footnotesize
+        With $L(s) = G_c(s)G_p(s)H(s)$:
+        \[
+          Y(s) = \frac{G_c G_p}{1 + L(s)} R(s) + \frac{1}{1 + L(s)} D(s)
+        \]
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item Rejects $D(s)$ when $|L(j\omega)| \gg 1$.
+          \item \textbf{Trade-off:} sensor cost + phase lag instability risk.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{System Sensitivity Function}
+  How strongly does closed-loop $T(s) = \dfrac{G(s)}{1 + G(s)H(s)}$ vary when plant $G(s)$ drifts?
+  \vspace{0.2cm}
+  \begin{keybox}[Bode Sensitivity of $T(s)$ with Respect to $G(s)$]
+    \[
+      S_G^T(s) \triangleq \frac{\partial T / T}{\partial G / G} = \frac{G}{T}\frac{\partial T}{\partial G} = \frac{1}{1 + G(s)H(s)}
+    \]
+    For sensor $H(s)$:
+    \[
+      S_H^T(s) = \frac{\partial T / T}{\partial H / H} = -\frac{G(s)H(s)}{1 + G(s)H(s)}
+    \]
+  \end{keybox}
+  \vspace{0.15cm}
+  \footnotesize
+  \textbf{Fundamental Insight:} High loop gain $|GH| \gg 1$ makes $T(s) \approx 1/H(s)$ insensitive to plant variations ($|S_G^T| \ll 1$), but fully sensitive to sensor accuracy ($|S_H^T| \approx 1$)!
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Laplace Transform Foundations}
+
+\begin{frame}{Laplace Transform: Definition \& Key Properties}
+  \begin{keybox}[One-Sided Laplace Transform ($f(t) = 0$ for $t < 0$)]
+    \[
+      F(s) = \Lap\{f(t)\} = \int_{0^-}^{\infty} f(t)\,e^{-st}\,dt, \qquad s = \sigma + j\omega \in \C
+    \]
+  \end{keybox}
+  \vspace{0.15cm}
+  \footnotesize
+  \begin{center}
+    \begin{tabular}{@{}ll@{}}
+      \toprule
+      \textbf{Property} & \textbf{Time $\leftrightarrow$ $s$-Domain Relation} \\
+      \midrule
+      Linearity & $a f_1(t) + b f_2(t) \leftrightarrow a F_1(s) + b F_2(s)$ \\
+      Differentiation & $\dot{f}(t) \leftrightarrow sF(s) - f(0^-)$;\quad $\ddot{f}(t) \leftrightarrow s^2F(s) - sf(0^-) - \dot{f}(0^-)$ \\
+      Integration & $\int_0^t f(\tau)\,d\tau \leftrightarrow \frac{1}{s}F(s)$ \\
+      Time Delay ($T>0$) & $f(t-T)\,u_s(t-T) \leftrightarrow e^{-sT}F(s)$ \\
+      Frequency Shift & $e^{-at}f(t) \leftrightarrow F(s+a)$ \\
+      Convolution & $(f_1 * f_2)(t) \leftrightarrow F_1(s)F_2(s)$ \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Essential Laplace Transform Pairs \& Value Theorems}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \scriptsize
+      \renewcommand{\arraystretch}{0.9}
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        $f(t)$ ($t \ge 0$) & $F(s) = \Lap\{f(t)\}$ \\
+        \midrule
+        $\delta(t)$ (unit impulse) & $1$ \\
+        $u_s(t)$ (unit step) & $1/s$ \\
+        $t$ (unit ramp) & $1/s^2$ \\
+        $t^n$ ($n \in \mathbb{N}$) & $n!/s^{n+1}$ \\
+        $e^{-at}$ & $\frac{1}{s+a}$ \\
+        $t e^{-at}$ & $\frac{1}{(s+a)^2}$ \\
+        $\sin\omega t$ & $\frac{\omega}{s^2+\omega^2}$ \\
+        $\cos\omega t$ & $\frac{s}{s^2+\omega^2}$ \\
+        $e^{-at}\sin\omega t$ & $\frac{\omega}{(s+a)^2+\omega^2}$ \\
+        $e^{-at}\cos\omega t$ & $\frac{s+a}{(s+a)^2+\omega^2}$ \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Initial Value Theorem (IVT)]
+        \scriptsize
+        $f(0^+) = \lim_{s \to \infty} s F(s)$ (valid if limit exists).
+      \end{keybox}
+      \vspace{0.08cm}
+      \begin{keybox}[Final Value Theorem (FVT)]
+        \scriptsize
+        $\lim_{t \to \infty} f(t) = \lim_{s \to 0} s F(s)$.\\[2pt]
+        \textbf{Crucial Condition:} Valid \emph{only if} all poles of $sF(s)$ lie strictly in the open LHP ($\re(p_i) < 0$).
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Partial-Fraction Expansion (Inverse Laplace)}
+  Given proper rational $F(s) = \dfrac{N(s)}{D(s)}$ ($\deg N < \deg D$):
+  \vspace{0.15cm}
+  \footnotesize
+  \begin{enumerate}\setlength{\itemsep}{5pt}
+    \item \textbf{Distinct Real Poles:} $D(s) = \prod_{i=1}^n (s + p_i)$
+      \[
+        F(s) = \sum_{i=1}^n \frac{K_i}{s + p_i}, \qquad K_i = \big[(s + p_i)F(s)\big]_{s=-p_i} \implies f(t) = \sum_{i=1}^n K_i e^{-p_i t}
+      \]
+    \item \textbf{Repeated Poles of Order $m$:} $(s + p_1)^m$ contributes $\sum_{k=1}^m \frac{c_k}{(s+p_1)^k}$, where
+      \[
+        c_k = \frac{1}{(m-k)!} \frac{d^{m-k}}{ds^{m-k}}\Big[(s+p_1)^m F(s)\Big]_{s=-p_1}
+      \]
+    \item \textbf{Complex Conjugate Poles:} Complete the square $(s + \alpha)^2 + \omega_d^2$ to invert directly into $e^{-\alpha t}(A\cos\omega_d t + B\sin\omega_d t)$.
+  \end{enumerate}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Worked Examples}
+
+\begin{frame}{Worked Example: Solving an ODE \& Checking FVT}
+  Solve $\ddot{y} + 5\dot{y} + 4y = 8\,u_s(t)$ with $y(0^-) = 1,\; \dot{y}(0^-) = 0$:
+  \vspace{0.15cm}
+  \footnotesize
+  \begin{enumerate}\setlength{\itemsep}{4pt}
+    \item Take Laplace transform:
+      $(s^2 Y(s) - s\cdot 1 - 0) + 5(sY(s) - 1) + 4Y(s) = \dfrac{8}{s}$.
+    \item Solve for $Y(s)$:
+      \[
+        Y(s) = \frac{s^2 + 5s + 8}{s(s+1)(s+4)} = \frac{2}{s} - \frac{4/3}{s+1} + \frac{1/3}{s+4}
+      \]
+    \item Invert: $y(t) = 2 - \frac{4}{3}e^{-t} + \frac{1}{3}e^{-4t}$ ($t \ge 0$).
+    \item Check FVT: poles of $sY(s)$ are at $-1, -4$ (open LHP) $\implies \lim_{t\to\infty} y(t) = \lim_{s\to 0} sY(s) = 2$.
+  \end{enumerate}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{In-Class Exercise: Feedback Sensitivity}
+  Consider a unity-feedback system with $G(s) = \dfrac{K}{s + 2}$ and $H(s) = 1$.
+  \vspace{0.15cm}
+  \begin{enumerate}\setlength{\itemsep}{6pt}
+    \item Derive the closed-loop transfer function $T(s) = Y(s)/R(s)$ and sensitivity $S_G^T(s)$.
+    \item Evaluate $|S_G^T(j\omega)|$ at DC ($\omega = 0$) and at high frequency ($\omega \to \infty$) for $K = 18$. What happens to sensitivity outside the controller bandwidth?
+  \end{enumerate}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,170 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{style/control_lecture}
+
+\renewcommand{\lecturetopic}{Module 08: State-Space Design \& LQR}
+
+\title{Module 08: Pole Placement, State Observers \& Optimal LQR}
+\author{Zhiheng Jin}
+\date{Fundamentals of Control Systems}
+
+\begin{document}
+
+%----------------------------------------------------------------------
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Module Outline}
+  \begin{enumerate}\setlength{\itemsep}{5pt}
+    \item \textbf{Pole Placement:} controllability condition, $T=MW$ method \& Ackermann's formula
+    \item \textbf{Reference Tracking \& Integral Servo:} DC pre-gain $N_r$ vs.\ augmented Type-1 integrator
+    \item \textbf{Luenberger State Observers:} full-order \& reduced-order equations, Ellis phase-lag view
+    \item \textbf{The Separation Principle:} exact block-matrix eigenvalue proof
+    \item \textbf{Linear Quadratic Regulator (LQR):} Riccati derivation, guaranteed margins \& worked example
+  \end{enumerate}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Pole Placement \& Servo Tracking}
+
+\begin{frame}{Pole Placement \& Ackermann's Formula (Ogata Sec.\ 10-2)}
+  For $\dot{x} = Ax + Bu$ with linear state feedback $u = -Kx$, closed-loop dynamics are $\dot{x} = (A - BK)x$.
+  \vspace{0.15cm}
+  \begin{keybox}[Pole-Placement Theorem \& Three Computation Methods]
+    \footnotesize
+    All $n$ closed-loop eigenvalues can be placed arbitrarily $\iff (A, B)$ is \textbf{completely controllable}. Let desired characteristic polynomial be $\phi(s) = s^n + \alpha_1 s^{n-1} + \dots + \alpha_n$:
+    \begin{enumerate}\setlength{\itemsep}{3pt}
+      \item \textbf{Direct Substitution ($n \le 3$):} Equate $\det(sI - A + BK) = \phi(s)$ coefficient-by-coefficient.
+      \item \textbf{Canonical Transform ($T = \mathcal{C}W$):} $K = [\alpha_n - a_n \;\;\cdots\;\; \alpha_1 - a_1]\,T^{-1}$.
+      \item \textbf{Ackermann's Formula (derived via Cayley-Hamilton $\phi(A-BK)=0$):}
+        \[
+          K = \begin{bmatrix} 0 & \cdots & 0 & 1 \end{bmatrix} \mathcal{C}^{-1} \phi(A)
+        \]
+    \end{enumerate}
+  \end{keybox}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Tracking Control: Prefilter vs.\ Integral Servo (Ogata Sec.\ 10-4)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[1.\ Reference Prefilter $u = -Kx + N_r r$]
+        \scriptsize
+        Setting $\dot{x} = 0$ gives $y_{ss} = -C(A-BK)^{-1}B N_r r$. Choose
+        \[
+          N_r = \frac{-1}{C(A - BK)^{-1}B}
+        \]
+        so $y_{ss} = r$. \emph{Limitation:} sensitive to plant model errors and step disturbances.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[2.\ Integral State Feedback (Type-1 Servo)]
+        \scriptsize
+        Augment integrator $\dot{\xi} = r - y = r - Cx$, and set $u = -Kx + K_I \xi$:
+        \[
+          \begin{bmatrix} \dot{x} \\ \dot{\xi} \end{bmatrix} =
+          \begin{bmatrix} A & 0 \\ -C & 0 \end{bmatrix}\begin{bmatrix} x \\ \xi \end{bmatrix} +
+          \begin{bmatrix} B \\ 0 \end{bmatrix} u + \begin{bmatrix} 0 \\ 1 \end{bmatrix} r
+        \]
+        Zero steady-state error despite parameter drift and constant disturbances (controllable if no zero of $G(s)$ is at $s=0$).
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{State Observers \& Separation Principle}
+
+\begin{frame}{Full-Order Luenberger Observer (Ogata Sec.\ 10-5, Ellis Ch.\ 10)}
+  \begin{keybox}[Observer Dynamics \& Error Equation]
+    \footnotesize
+    \[
+      \dot{\hat{x}} = A\hat{x} + Bu + L(y - C\hat{x}) = (A - LC)\hat{x} + Bu + Ly
+    \]
+    Defining estimation error $e = x - \hat{x}$ and subtracting from $\dot{x} = Ax + Bu$ gives $\dot{e} = (A - LC)e$.
+  \end{keybox}
+  \vspace{0.15cm}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{4pt}
+    \item \textbf{Existence:} $\lambda(A - LC)$ can be placed arbitrarily $\iff (A, C)$ is \textbf{observable} (Ackermann dual formula: $L = \phi_o(A)\,\mathcal{O}^{-1}[0,\dots,0,1]^T$).
+    \item \textbf{Pole Speed:} Typically place observer poles $2\text{--}5\times$ faster than controller poles (trade-off against measurement noise amplification).
+    \item \textbf{Ellis Physical Insight:} Blends high-frequency model prediction ($Bu$) with low-frequency sensor correction ($Ly$), eliminating sensor phase lag!
+  \end{itemize}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Separation Principle (Exact Proof, Ogata Eq.\ 10-70)}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.82]
+      \node (r) {\scriptsize $r$};
+      \node[sum, right=0.45cm of r, minimum size=0.38cm] (s) {};
+      \node[branch, right=1.05cm of s] (bu) {};
+      \node[smallblock, right=0.55cm of bu] (plant) {Plant $(A,B,C)$};
+      \node[branch, right=0.45cm of plant] (by) {};
+      \node[right=0.45cm of by] (y) {\scriptsize $y$};
+      \node[smallblock, below=0.5cm of plant, draw=AccentBlue] (obs) {\color{AccentBlue}Observer\\$(A-LC)$};
+      \node[smallblock, below=0.5cm of s, draw=AccentTeal] (K) {\color{AccentTeal}$K$};
+      \draw[ctrl] (r) -- (s);
+      \draw[ctrl] (s) -- node[above, pos=0.38, font=\tiny]{$u$} (plant);
+      \draw[ctrl] (plant) -- (y);
+      \draw[ctrl] (by) |- (obs.east);
+      \draw[ctrl] (bu) |- (obs.170);
+      \draw[ctrlblue] (obs) -- node[below, font=\tiny]{$\hat{x}$} (K);
+      \draw[ctrlblue] (K) -- node[pos=0.82, right, font=\tiny]{$-$} (s);
+    \end{tikzpicture}
+  \end{center}
+  \begin{keybox}[Observed-State Feedback $u = -K\hat{x} = -K(x - e)$]
+    \scriptsize
+    In coordinates $[x,\; e]^T$, the $2n$-order closed-loop system is block upper-triangular:
+    \[
+      \begin{bmatrix} \dot{x} \\ \dot{e} \end{bmatrix} =
+      \begin{bmatrix} A - BK & BK \\ 0 & A - LC \end{bmatrix}
+      \begin{bmatrix} x \\ e \end{bmatrix}
+      \implies \det(sI - A_{\text{cl}}) = \det(sI - A + BK)\cdot\det(sI - A + LC)
+    \]
+    Controller gain $K$ and observer gain $L$ can be designed \textbf{completely independently}!
+  \end{keybox}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Quadratic Optimal Control (LQR)}
+
+\begin{frame}{Linear Quadratic Regulator (LQR) (Ogata Sec.\ 10-8)}
+  Minimize the infinite-horizon quadratic cost ($Q = Q^T \succeq 0,\; R = R^T \succ 0$):
+  \[
+    J = \int_0^\infty \big(x(t)^T Q x(t) + u(t)^T R u(t)\big)\,dt \quad \text{subject to } \dot{x} = Ax + Bu
+  \]
+  \vspace{0.05cm}
+  \begin{keybox}[Optimal Solution via Lyapunov / Algebraic Riccati Equation (ARE)]
+    \footnotesize
+    Assume $V(x) = x^T P x$ ($P = P^T \succ 0$) gives $J = x(0)^T P x(0)$. Completing the square in $K$ yields:
+    \[
+      u^*(t) = -K x(t), \qquad K = R^{-1} B^T P
+    \]
+    where $P \succ 0$ is the unique stabilizing solution of the \textbf{ARE}:
+    \[
+      A^T P + PA - PBR^{-1}B^T P + Q = 0
+    \]
+  \end{keybox}
+  \scriptsize
+  \textbf{Kalman's Guaranteed Margins:} Every LQR design guarantees $\text{PM} \ge 60^\circ$ and $\text{GM} \in (\tfrac{1}{2}, \infty)$.
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Worked Example: LQR for Double Integrator (Ogata Ex.\ 10-9)}
+  Given $\dot{x} = \begin{bmatrix} 0 & 1 \\ 0 & 0 \end{bmatrix}x + \begin{bmatrix} 0 \\ 1 \end{bmatrix}u$,\; $Q = \begin{bmatrix} 1 & 0 \\ 0 & \mu \end{bmatrix}$ ($\mu \ge 0$),\; $R = 1$:
+  \vspace{0.15cm}
+  \footnotesize
+  \begin{enumerate}\setlength{\itemsep}{4pt}
+    \item Substitute symmetric $P = \begin{bmatrix} p_{11} & p_{12} \\ p_{12} & p_{22} \end{bmatrix}$ into $A^T P + PA - PBR^{-1}B^T P + Q = 0$:
+      \[
+        1 - p_{12}^2 = 0,\qquad p_{11} - p_{12}p_{22} = 0,\qquad \mu + 2p_{12} - p_{22}^2 = 0
+      \]
+    \item Requiring $P \succ 0$ selects $p_{12} = 1$,\; $p_{22} = \sqrt{\mu + 2}$,\; $p_{11} = \sqrt{\mu + 2}$.
+    \item Optimal LQR gain: $K = R^{-1}B^T P = \begin{bmatrix} p_{12} & p_{22} \end{bmatrix} = \begin{bmatrix} 1 & \sqrt{\mu + 2} \end{bmatrix}$.
+    \item Closed-loop polynomial: $s^2 + \sqrt{\mu+2}\,s + 1 = 0 \implies \omega_n = 1$,\; $\zeta = \frac{1}{2}\sqrt{\mu+2} \ge \frac{1}{\sqrt{2}}$!
+  \end{enumerate}
+\end{frame}
+
+\end{document}

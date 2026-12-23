@@ -1,0 +1,270 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{style/control_lecture}
+
+\renewcommand{\lecturetopic}{Module 02: Physical Modeling \& Diagrams}
+
+\title{Module 02: Physical Modeling, Linearization \& Signal Diagrams}
+\author{Zhiheng Jin}
+\date{Fundamentals of Control Systems}
+
+\begin{document}
+
+%----------------------------------------------------------------------
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Module Outline}
+  \begin{enumerate}\setlength{\itemsep}{5pt}
+    \item \textbf{Transfer Functions \& Impulse Response:} LTI input-output representation
+    \item \textbf{Mechanical Systems:} translational, rotational \& gear-train reflection
+    \item \textbf{Electrical, Op-Amp, Thermal \& Fluid Analogies:} cross-domain equations
+    \item \textbf{Electromechanical Systems:} armature-controlled DC motor derivation
+    \item \textbf{Linearization:} Taylor small-signal model around equilibrium
+    \item \textbf{Block Diagram Reduction \& Mason's Rule:} multi-loop signal analysis
+  \end{enumerate}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Transfer Functions \& Physical Elements}
+
+\begin{frame}{Transfer Function \& Impulse Response}
+  \begin{keybox}[Definition (LTI System, All Initial Conditions Zero)]
+    \[
+      G(s) = \frac{Y(s)}{U(s)} = \frac{b_m s^m + b_{m-1}s^{m-1} + \dots + b_0}{s^n + a_{n-1}s^{n-1} + \dots + a_0} \qquad (m \le n)
+    \]
+  \end{keybox}
+  \vspace{0.15cm}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{4pt}
+    \item \textbf{Impulse Response:} $g(t) = \Lap^{-1}\{G(s)\}$, so $y(t) = \int_0^t g(t-\tau)u(\tau)\,d\tau$ (causality: $g(t)=0$ for $t<0$).
+    \item \textbf{Characteristic Polynomial:} denominator $s^n + a_{n-1}s^{n-1} + \dots + a_0 = 0$ governs stability and natural modes.
+    \item \textbf{DC Gain:} $G(0) = b_0 / a_0$ (steady-state ratio $y_{ss}/u_{ss}$ for constant input, when $a_0 \neq 0$ and stable).
+  \end{itemize}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Mechanical Elements: Translational, Rotational \& Gears}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.88]
+        \draw[thick, InkDark] (0,0) -- (0,2.0);
+        \foreach \y in {0.2,0.5,...,1.8} \draw[BorderGray] (0,\y) -- (-0.2,\y-0.15);
+        \draw[thick, AccentBlue] (0,1.45) -- (0.4,1.45) -- (0.5,1.65) -- (0.7,1.25) -- (0.9,1.65) -- (1.1,1.25) -- (1.3,1.45) -- (1.7,1.45);
+        \node[above, font=\tiny, AccentBlue] at (0.85,1.65) {$k$};
+        \draw[thick, AccentTeal] (0,0.55) -- (0.6,0.55);
+        \draw[thick, AccentTeal] (0.6,0.35) -- (1.05,0.35) (0.6,0.75) -- (1.05,0.75) (0.6,0.35) -- (0.6,0.75);
+        \draw[thick, AccentTeal] (0.85,0.42) -- (0.85,0.68) (0.85,0.55) -- (1.7,0.55);
+        \node[below, font=\tiny, AccentTeal] at (0.85,0.32) {$b$};
+        \draw[thick, InkDark, fill=SoftBg, rounded corners=2pt] (1.7,0.2) rectangle (3.0,1.8);
+        \node[font=\small] at (2.35,1.0) {$m$};
+        \draw[ctrlblue] (3.0,1.0) -- node[above, font=\scriptsize]{$f(t)$} (4.0,1.0);
+        \draw[ctrl] (2.35,1.9) -- (2.35,2.2) -- node[above, font=\scriptsize]{$x(t)$} (3.1,2.2);
+      \end{tikzpicture}\par}
+      \vspace{0.1cm}
+      \scriptsize
+      $f_{\text{spring}} = kx$,\; $f_{\text{damper}} = b\dot{x}$,\; $f_{\text{inertia}} = m\ddot{x}$
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{keybox}[Equations of Motion]
+        \scriptsize
+        \textbf{Translational:} $m\ddot{x} + b\dot{x} + kx = f(t)$\\[4pt]
+        \textbf{Rotational:} $J\ddot{\theta} + B\dot{\theta} + K\theta = \tau(t)$\\[4pt]
+        \textbf{Gear Train ($N_1 \to N_2$ teeth, $\theta_2 = \frac{N_1}{N_2}\theta_1$):}
+        \[
+          J_{\text{eq}} = J_1 + \left(\frac{N_1}{N_2}\right)^2 J_2, \qquad
+          B_{\text{eq}} = B_1 + \left(\frac{N_1}{N_2}\right)^2 B_2
+        \]
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Electrical, Op-Amp, Thermal \& Fluid Models}
+  \begin{columns}[T]
+    \begin{column}{0.59\textwidth}
+      \scriptsize
+      \setlength{\tabcolsep}{2.2pt}
+      \begin{tabular}{@{}llll@{}}
+        \toprule
+        \textbf{Domain} & \textbf{Across} & \textbf{Through} & \textbf{Element Laws} \\
+        \midrule
+        Electrical & Voltage $v$ & Current $i$ & $v=iR,\; L\frac{di}{dt},\; i=C\frac{dv}{dt}$ \\
+        Mech.\ Trans. & Velocity $v$ & Force $f$ & $f=bv,\; m\dot{v},\; k\int v\,dt$ \\
+        Mech.\ Rot. & Speed $\omega$ & Torque $\tau$ & $\tau=B\omega,\; J\dot{\omega},\; K\int\omega\,dt$ \\
+        Liquid-Level & Head $h$ & Flow $q$ & $C_f\dot{h} + \frac{h}{R_f} = q_i$ \\
+        Thermal & Temp.\ $\Delta T$ & Heat $q_h$ & $C_{th}\dot{T} + \frac{\Delta T}{R_{th}} = q_h$ \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.75, transform shape]
+        \draw[thick, InkDark] (0,0) -- (0.6,0);
+        \draw[thick, AccentBlue] (0.6,-0.15) rectangle (1.4,0.15);
+        \node[above, font=\tiny] at (1.0,0.15) {$Z_1(s)$};
+        \draw[thick, InkDark] (1.4,0) -- (2.1,0);
+        \draw[thick, InkDark, fill=SoftBg] (2.1,-0.55) -- (2.1,0.35) -- (3.1,-0.1) -- cycle;
+        \node[font=\tiny] at (2.3,0.1) {$-$};
+        \node[font=\tiny] at (2.3,-0.3) {$+$};
+        \draw[thick, InkDark] (1.7,0) -- (1.7,0.7) -- (2.1,0.7);
+        \draw[thick, AccentTeal] (2.1,0.55) rectangle (2.9,0.85);
+        \node[above, font=\tiny] at (2.5,0.85) {$Z_2(s)$};
+        \draw[thick, InkDark] (2.9,0.7) -- (3.4,0.7) -- (3.4,-0.1) (3.1,-0.1) -- (3.7,-0.1);
+        \draw[thick, InkDark] (2.1,-0.3) -- (1.8,-0.3) -- (1.8,-0.65);
+        \node[left, font=\tiny] at (0,0) {$V_i$};
+        \node[right, font=\tiny] at (3.7,-0.1) {$V_o$};
+      \end{tikzpicture}\par}
+      \vspace{0.1cm}
+      \scriptsize
+      Ideal Op-Amp ($i_-=i_+=0,\; v_-=v_+$):
+      \[
+        \frac{V_o(s)}{V_i(s)} = -\frac{Z_2(s)}{Z_1(s)}
+      \]
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Electromechanical Systems \& Linearization}
+
+\begin{frame}{Armature-Controlled DC Motor (Ogata Ch.\ 3 / Stefani Ch.\ 1)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \footnotesize
+      \textbf{Governing Physical Equations:}
+      \begin{align*}
+        \text{Kirchhoff:} &\quad v_a = R_a i_a + L_a \frac{di_a}{dt} + K_b \omega \\
+        \text{Torque:}    &\quad \tau_m = K_t i_a,\qquad e_b = K_b \omega \\
+        \text{Newton:}    &\quad J \dot{\omega} + B\omega = K_t i_a - \tau_L
+      \end{align*}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Motor Transfer Function ($\tau_L = 0$)]
+        \scriptsize
+        \[
+          \frac{\Omega(s)}{V_a(s)} = \frac{K_t}{(L_a s + R_a)(Js + B) + K_t K_b}
+        \]
+        For negligible $L_a \approx 0$ (1st-order velocity, 2nd-order position $\Theta(s) = \Omega(s)/s$):
+        \[
+          \frac{\Theta(s)}{V_a(s)} = \frac{K_m}{s(\tau_m s + 1)}
+        \]
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Linearization of Nonlinear Models (Ogata Sec.\ 2-7)}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=6.0cm, height=3.6cm,
+          xlabel={\scriptsize $x$}, ylabel={\scriptsize $f(x)$},
+          xmin=0, xmax=3.2, ymin=0, ymax=3.2,
+          xtick={1.5}, xticklabels={\scriptsize $\bar{x}$},
+          ytick={1.2}, yticklabels={\scriptsize $f(\bar{x})$},
+          axis lines=left
+        ]
+          \addplot[AccentBlue, very thick, domain=0.2:3.0, samples=50] {0.35*x^2 + 0.41};
+          \addplot[AccentAmber, thick, dashed, domain=0.5:2.7] {1.05*(x - 1.5) + 1.2};
+          \addplot[only marks, mark=*, mark size=1.8pt, InkDark] coordinates {(1.5,1.2)};
+        \end{axis}
+      \end{tikzpicture}\par}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Taylor Expansion About Operating Point $(\bar{x}, \bar{u})$]
+        \scriptsize
+        Given $\dot{x} = f(x, u)$ with equilibrium $f(\bar{x}, \bar{u}) = 0$, define $\delta x = x - \bar{x}$, $\delta u = u - \bar{u}$:
+        \[
+          \delta\dot{x} \approx \left.\frac{\partial f}{\partial x}\right|_{(\bar{x},\bar{u})} \delta x + \left.\frac{\partial f}{\partial u}\right|_{(\bar{x},\bar{u})} \delta u
+        \]
+      \end{keybox}
+      \vspace{0.1cm}
+      \scriptsize
+      \textbf{Example (Pendulum):} $m\ell^2 \ddot{\theta} + mg\ell \sin\theta = \tau$. Around $\bar{\theta}=0$, $\sin\theta \approx \theta$; around $\bar{\theta}=\pi$ (inverted), $\sin(\pi+\delta\theta) \approx -\delta\theta$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Block Diagrams \& Signal Flow Graphs}
+
+\begin{frame}{Block Diagram Reduction \& Multi-Input Superposition}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \scriptsize
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        \textbf{Operation} & \textbf{Equivalent Gain} \\
+        \midrule
+        Cascade ($G_1$ then $G_2$) & $G_1(s) G_2(s)$ \\
+        Parallel ($G_1 \pm G_2$) & $G_1(s) \pm G_2(s)$ \\
+        Negative Feedback ($G, H$) & $\dfrac{G(s)}{1 + G(s)H(s)}$ \\
+        Positive Feedback ($G, H$) & $\dfrac{G(s)}{1 - G(s)H(s)}$ \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.2cm}
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item \textbf{Moving pickoff ahead of $G$:} insert $G$ on the branch.
+        \item \textbf{Moving summing point ahead of $G$:} insert $1/G$ on the entering branch.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Two-Input Linear System ($R(s)$ and $D(s)$)]
+        \scriptsize
+        By superposition:
+        \begin{enumerate}\setlength{\itemsep}{2pt}
+          \item Set $D(s)=0 \implies Y_R(s) = T_R(s)R(s)$.
+          \item Set $R(s)=0 \implies Y_D(s) = T_D(s)D(s)$.
+          \item Total output: $Y(s) = Y_R(s) + Y_D(s)$.
+        \end{enumerate}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Signal Flow Graphs \& Mason's Gain Formula (Stefani Ch.\ 1)}
+  \begin{center}
+    \begin{tikzpicture}[node distance=1.2cm]
+      \node[circle, draw=InkDark, fill=SoftBg, inner sep=2pt, font=\scriptsize] (x1) {$R$};
+      \node[circle, draw=InkDark, fill=SoftBg, inner sep=2pt, font=\scriptsize, right=1.0cm of x1] (x2) {$x_2$};
+      \node[circle, draw=InkDark, fill=SoftBg, inner sep=2pt, font=\scriptsize, right=1.3cm of x2] (x3) {$x_3$};
+      \node[circle, draw=InkDark, fill=SoftBg, inner sep=2pt, font=\scriptsize, right=1.0cm of x3] (x4) {$Y$};
+      \draw[ctrl] (x1) -- node[above, font=\scriptsize]{$1$} (x2);
+      \draw[ctrl] (x2) -- node[above, font=\scriptsize]{$G_1$} (x3);
+      \draw[ctrl] (x3) -- node[above, font=\scriptsize]{$G_2$} (x4);
+      \draw[ctrl, AccentTeal] (x2) to[bend left=36] node[above, font=\scriptsize]{$G_3$} (x4);
+      \draw[ctrl, AccentAmber] (x3) to[bend left=40] node[below, font=\scriptsize]{$-H_1$} (x2);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.05cm}
+  \begin{keybox}[Mason's Gain Rule]
+    \scriptsize
+    \[
+      T = \frac{1}{\Delta} \sum_{k} P_k \Delta_k, \qquad
+      \Delta = 1 - \sum L_i + \sum L_i L_j - \sum L_i L_j L_k + \cdots
+    \]
+    Above graph: $P_1 = G_1 G_2$ ($\Delta_1 = 1$), $P_2 = G_3$ ($\Delta_2 = 1$), loop $L_1 = -G_1 H_1 \implies T = \dfrac{G_1 G_2 + G_3}{1 + G_1 H_1}$.
+  \end{keybox}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{In-Class Example: Liquid-Level Linearization}
+  A tank of cross-sectional area $A$ receives inflow $q_i(t)$ and discharges through a valve with nonlinear outflow $q_o = c\sqrt{h}$:
+  \[
+    A \frac{dh}{dt} = q_i(t) - c\sqrt{h(t)}.
+  \]
+  \begin{enumerate}\setlength{\itemsep}{5pt}
+    \item Find the steady-state height $\bar{h}$ for nominal inflow $\bar{q}_i$.
+    \item Linearize the dynamics for small deviations $\delta h, \delta q_i$ and obtain the transfer function $\Delta H(s) / \Delta Q_i(s)$.
+  \end{enumerate}
+\end{frame}
+
+\end{document}

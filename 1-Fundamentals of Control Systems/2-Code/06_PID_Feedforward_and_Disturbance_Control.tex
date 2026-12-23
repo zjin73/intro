@@ -1,0 +1,193 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{style/control_lecture}
+
+\renewcommand{\lecturetopic}{Module 06: PID, Tuning, Feed-Forward \& Disturbances}
+
+\title{Module 06: PID Control, Tuning, Feed-Forward \& Disturbances}
+\author{Zhiheng Jin}
+\date{Fundamentals of Control Systems}
+
+\begin{document}
+
+%----------------------------------------------------------------------
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Module Outline}
+  \begin{enumerate}\setlength{\itemsep}{5pt}
+    \item \textbf{PID Structure \& Filtered Derivative:} ideal, parallel, PI-D, I-PD, PI+/PDFF
+    \item \textbf{Ziegler-Nichols Rules:} 1st method ($S$-curve $L,T$) \& 2nd method ($K_{cr}, P_{cr}$)
+    \item \textbf{Ellis Zone-Based Open-Loop Tuning:} decoupling $K_p$ and $K_i$ frequency zones
+    \item \textbf{Saturation \& Anti-Windup:} clamping and back-calculation
+    \item \textbf{Disturbance Rejection \& Decoupling:} 3-zone dynamic stiffness analysis
+    \item \textbf{Two-DOF \& Feed-Forward Control:} $G_{yr}(s)$ vs.\ $G_{yd}(s)$ decoupling
+  \end{enumerate}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{PID \& Modified Variants}
+
+\begin{frame}{PID Control Law \& Modified Variants (Ogata Ch.\ 8, Ellis Ch.\ 6)}
+  \begin{keybox}[Standard PID \& Filtered Derivative]
+    \footnotesize
+    \[
+      u(t) = K_p\left(e(t) + \frac{1}{T_i}\int_0^t e(\tau)\,d\tau + T_d \dot{e}(t)\right), \qquad
+      G_c(s) = K_p\left(1 + \frac{1}{T_i s} + \frac{T_d s}{1 + (T_d/N)s}\right)
+    \]
+  \end{keybox}
+  \vspace{0.02cm}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{2pt}
+    \item \textbf{PI-D / I-PD (Ogata Sec.\ 8-5):} Move $D$ (and $P$) into the feedback path on $-y$ so step changes in $r$ avoid \emph{derivative/proportional kick} while keeping the same characteristic polynomial!
+    \item \textbf{PI+ / PDFF (Ellis Sec.\ 6.3.2):} Filters command by $K_{FR} + (1-K_{FR})\frac{K_I}{s+K_I}$, giving
+      $U(s) = K_p\!\left((K_{FR}R(s) - Y(s)) + \frac{K_I}{s}(R(s) - Y(s))\right)$,
+      which allows $2\text{--}3\times$ higher $K_I$ (DC stiffness) without overshoot!
+  \end{itemize}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Tuning Rules}
+
+\begin{frame}{Ziegler-Nichols Tuning Rules (Ogata Sec.\ 8-2)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[1st Method (Step $S$-Curve: $L, T$)]
+        \scriptsize
+        Tangent at inflection point gives delay $L$ and time constant $T$:
+        \vspace{0.1cm}
+        \begin{center}
+        \begin{tabular}{@{}lccc@{}}
+          \toprule
+          \textbf{Type} & $K_p$ & $T_i$ & $T_d$ \\
+          \midrule
+          P & $T/L$ & $\infty$ & $0$ \\
+          PI & $0.9\,T/L$ & $L / 0.3$ & $0$ \\
+          PID & $1.2\,T/L$ & $2L$ & $0.5L$ \\
+          \bottomrule
+        \end{tabular}
+        \end{center}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[2nd Method (Ultimate $K_{cr}, P_{cr}$)]
+        \scriptsize
+        With $T_i=\infty, T_d=0$, raise $K_p \to K_{cr}$ until sustained oscillation of period $P_{cr}$:
+        \vspace{0.1cm}
+        \begin{center}
+        \begin{tabular}{@{}lccc@{}}
+          \toprule
+          \textbf{Type} & $K_p$ & $T_i$ & $T_d$ \\
+          \midrule
+          P & $0.5 K_{cr}$ & $\infty$ & $0$ \\
+          PI & $0.45 K_{cr}$ & $P_{cr}/1.2$ & $0$ \\
+          PID & $0.6 K_{cr}$ & $0.5 P_{cr}$ & $0.125 P_{cr}$ \\
+          \bottomrule
+        \end{tabular}
+        \end{center}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \vspace{0.15cm}
+  \scriptsize
+  Note: ZN targets $\approx 25\%$ quarter-decay overshoot (often too aggressive; refine via Bode PM/GM).
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Ellis Zone-Based Tuning \& Anti-Windup (Ellis Ch.\ 3, 6)}
+  For a velocity/integrating plant $G/s$ under series PI $K_p(1 + K_I/s)$:
+  \[
+    \frac{Y(s)}{R(s)} = \frac{K_p s + K_p K_I}{\tfrac{1}{G}s^2 + K_p s + K_p K_I}
+  \]
+  \vspace{0.1cm}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{4pt}
+    \item \textbf{Three Frequency Zones:} High freq dominated by plant $s^2/G$; mid freq by $K_p s$ (sets $\omega_{gc}$ and PM); low freq by $K_p K_I$ (sets DC stiffness).
+    \item \textbf{Tuning Procedure:} (1) Set $K_I = 0$, raise $K_p$ for desired $\omega_{gc}$ and $\text{PM} \approx 60^\circ$; (2) Raise $K_I$ ($\omega_I \approx \omega_{gc}/5$) for $10\text{--}15\%$ step overshoot ($<12^\circ$ phase loss at $\omega_{gc}$).
+    \item \textbf{Anti-Windup:} When actuator saturates ($u = \operatorname{sat}(v) \neq v$), freeze integrator or feed back $K_t(u - v)$ into integrator input so $I$ never winds up.
+  \end{itemize}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Disturbance Response \& Feed-Forward}
+
+\begin{frame}{Disturbance Response \& Dynamic Stiffness (Ellis Ch.\ 7)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Disturbance Transfer Function]
+        \footnotesize
+        \[
+          T_{\text{dist}}(s) = \frac{Y(s)}{D(s)} = \frac{G_p(s)}{1 + G_c(s)G_{pc}(s)G_p(s)}
+        \]
+        Dynamic Stiffness $\triangleq \dfrac{D(s)}{Y(s)} = T_{\text{dist}}^{-1}(s)$.
+      \end{keybox}
+      \vspace{0.1cm}
+      \scriptsize
+      Example ($G_p = \frac{1}{Cs}$, PI control):
+      $T_{\text{dist}}(s) = \dfrac{s}{Cs^2 + K_p s + K_I K_p}$.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \footnotesize
+      \textbf{Three-Zone Rejection Intuition:}
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item \textbf{Low freq:} $T_{\text{dist}} \approx \dfrac{s}{K_I K_p}$ (integrator yields $\infty$ DC stiffness!).
+        \item \textbf{Mid freq:} $T_{\text{dist}} \approx \dfrac{1}{K_p}$ (higher $K_p$ improves stiffness).
+        \item \textbf{High freq:} $T_{\text{dist}} \approx \dfrac{1}{Cs}$ (plant inertia/capacitance dominates).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Two-DOF Control: Feed-Forward \& Disturbance Decoupling}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.86]
+      \node (r) {\small $R(s)$};
+      \node[branch, right=0.5cm of r] (br) {};
+      \node[sum, right=0.7cm of br] (s1) {};
+      \node[smallblock, right=0.5cm of s1] (C) {Feedback $C(s)$};
+      \node[sum, right=0.6cm of C] (s2) {};
+      \node[smallblock, right=0.6cm of s2] (G) {Plant $G(s)$};
+      \node[branch, right=0.5cm of G] (by) {};
+      \node[right=0.5cm of by] (y) {\small $Y(s)$};
+      \node[smallblock, above=0.55cm of C, draw=AccentBlue] (FF) {\color{AccentBlue}Feed-Forward $F(s)$};
+      \node[above=0.45cm of s2] (d) {\scriptsize $D(s)$};
+
+      \draw[ctrl] (r) -- (s1);
+      \draw[ctrl] (s1) -- node[above, font=\tiny]{$E$} (C);
+      \draw[ctrl] (C) -- (s2);
+      \draw[ctrl] (s2) -- (G);
+      \draw[ctrl] (G) -- (y);
+      \draw[ctrlblue] (br) |- (FF);
+      \draw[ctrlblue] (FF) -| (s2);
+      \draw[ctrl] (d) -- (s2);
+      \draw[ctrl] (by) -- ++(0,-0.6) -| node[pos=0.93, right, font=\tiny]{$-$} (s1);
+    \end{tikzpicture}
+  \end{center}
+  \begin{keybox}[Independent Tracking \& Disturbance Shaping (Ogata Sec.\ 8-6, Ellis Ch.\ 8)]
+    \footnotesize
+    \[
+      \frac{Y(s)}{R(s)} = \frac{\big(C(s) + F(s)\big)G(s)}{1 + C(s)G(s)}, \qquad
+      \frac{Y(s)}{D(s)} = \frac{G(s)}{1 + C(s)G(s)}
+    \]
+    Setting $F(s) \approx G^{-1}(s)$ yields $Y/R \approx 1$ without changing loop stability $1 + C(s)G(s) = 0$!
+  \end{keybox}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Worked Example: PI + Feed-Forward Velocity Controller}
+  For a motor inertia-damping plant $G(s) = \dfrac{1}{Js + B}$ with PI feedback $C(s) = K_p + \dfrac{K_i}{s}$:
+  \vspace{0.15cm}
+  \footnotesize
+  \begin{enumerate}\setlength{\itemsep}{5pt}
+    \item Without feed-forward: $T_{yr}(s) = \dfrac{K_p s + K_i}{Js^2 + (B+K_p)s + K_i}$ (notice the LHP zero at $-K_i/K_p$ causes overshoot even when $\zeta=1$!).
+    \item Add model-based feed-forward $F(s) = \hat{J}s + \hat{B}$ (with low-pass command filter if needed):
+      \[
+        T_{yr}(s) = \frac{(\hat{J}s + \hat{B}) + K_p + K_i/s}{Js + B + K_p + K_i/s} \xrightarrow{\hat{J}=J,\;\hat{B}=B} 1
+      \]
+    \item Meanwhile, load torque disturbance $T_{yd}(s) = \dfrac{s}{Js^2 + (B+K_p)s + K_i}$ still rejects DC load steps completely.
+  \end{enumerate}
+\end{frame}
+
+\end{document}
