@@ -5,8 +5,8 @@
 
 \title{Topic 06: PID Control, Feed-Forward \& Disturbance Rejection}
 \subtitle{Distilled from Ogata (Ch.\ 8), Stefani et al.\ (Ch.\ 3.7), and Ellis (Ch.\ 3, 6--8)}
-\author{Fundamentals of Control Systems}
-\date{Undergraduate \& Introductory Graduate Lecture Notes}
+\author{Zhiheng Jin}
+\date{Fundamentals of Control Systems}
 
 \begin{document}
 
@@ -17,58 +17,44 @@
 
 %----------------------------------------------------------------------
 \begin{frame}{Topic Roadmap}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \textbf{Goal:} Master industrial PID variants, practical tuning, disturbance rejection, and 2-DOF feed-forward.
-      \vspace{0.25cm}
-      \begin{enumerate}
-        \item P, I, D actions \& six controller variants
-        \item Ziegler-Nichols \& open-loop zone tuning
-        \item 2-DOF PID, derivative kick \& anti-windup
-        \item Disturbance response \& decoupling
-        \item Plant-based feed-forward \& command delay
-      \end{enumerate}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \ipadpad{5.0cm}{Why $>90\%$ of Industrial Loops Use PID}
-    \end{column}
-  \end{columns}
+  \textbf{Goal:} Master industrial PID variants, practical tuning, disturbance rejection, and two-degree-of-freedom feed-forward.
+  \vspace{0.35cm}
+  \begin{enumerate}\setlength{\itemsep}{6pt}
+    \item P, I, D actions \& six controller variants
+    \item Ziegler-Nichols \& open-loop zone tuning
+    \item Actuator saturation \& anti-windup
+    \item Disturbance response \& disturbance decoupling
+    \item Plant-based feed-forward \& command delay
+  \end{enumerate}
 \end{frame}
 
 %----------------------------------------------------------------------
 \section{PID \& Industrial Variants}
 
 \begin{frame}{PID Control Law \& Six Practical Variants (Ellis Ch.\ 6)}
-  \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
-      \begin{keybox}[Ideal Parallel PID]
-        \scriptsize
-        $u(t) = K_p e(t) + K_i \int_0^t e(\tau)\,d\tau + K_d \dot{e}(t)$,\quad
-        $C(s) = K_p\big(1 + \frac{1}{T_i s} + T_d s\big)$
-      \end{keybox}
-      \vspace{0.05cm}
-      \scriptsize
-      \begin{itemize}\setlength{\itemsep}{1.5pt}
-        \item \textbf{P / PI / PD / PID:} Classic single-DOF forms.
-        \item \textbf{PI+ / PDFF:} Move $K_p$ to feedback ($K_i/s$ on $r$) to cut overshoot.
-        \item \textbf{PID+ (I-PD):} $P, D$ act on $-y$ only, avoiding \emph{derivative kick}.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      \ipadpad{4.5cm}{Sketch PI vs.\ PI+ (I-P) Step Response}
-    \end{column}
-  \end{columns}
+  \begin{keybox}[Ideal Parallel PID]
+    \[
+      u(t) = K_p e(t) + K_i \int_0^t e(\tau)\,d\tau + K_d \frac{de(t)}{dt}, \qquad
+      C(s) = K_p\left(1 + \frac{1}{T_i s} + T_d s\right)
+    \]
+  \end{keybox}
+  \vspace{0.2cm}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{4pt}
+    \item \textbf{P / PI / PD / PID:} Classic single-DOF forms; derivative term always paired with low-pass filter $\frac{s}{\tau_f s + 1}$.
+    \item \textbf{PI+ / PDFF:} Move $K_p$ into feedback path (only $K_i/s$ acts on reference $r$) $\implies$ eliminates zero-induced overshoot!
+    \item \textbf{PID+ (I-PD):} $P$ and $D$ act on $-y$ only, avoiding \emph{derivative kick} on step commands.
+  \end{itemize}
 \end{frame}
 
 %----------------------------------------------------------------------
 \begin{frame}{Tuning Methods: Ziegler-Nichols \& Zone-Based Tuning}
   \begin{columns}[T]
     \begin{column}{0.52\textwidth}
-      \scriptsize
-      \textbf{1. Ziegler-Nichols (Ultimate Sensitivity):}
-      Raise $K_p$ (with $K_i=K_d=0$) until sustained oscillation at gain $K_u$ and period $P_u$:
-      \vspace{0.1cm}
-      \begin{center}
+      \footnotesize
+      \textbf{1. Ziegler-Nichols (Ultimate Gain $K_u$, Period $P_u$):}
+      \vspace{0.15cm}
+      {\centering
       \begin{tabular}{@{}lccc@{}}
         \toprule
         \textbf{Type} & $K_p$ & $T_i$ & $T_d$ \\
@@ -77,17 +63,15 @@
         PI & $0.45 K_u$ & $P_u / 1.2$ & $0$ \\
         PID & $0.6 K_u$ & $0.5 P_u$ & $0.125 P_u$ \\
         \bottomrule
-      \end{tabular}
-      \end{center}
-      \vspace{0.15cm}
-      \textbf{2. Ellis Zone-Based Open-Loop Tuning:}
-      \begin{itemize}
-        \item Tune $K_p$ first for crossover $\omega_{gc}$ \& PM ($\approx 50^\circ$).
-        \item Add $K_i$ with zero $\omega_i \approx \omega_{gc}/5$ so phase lag stays $< 12^\circ$ at $\omega_{gc}$.
-      \end{itemize}
+      \end{tabular}\par}
     \end{column}
     \begin{column}{0.44\textwidth}
-      \ipadpad{4.8cm}{Why Derivative Needs a Low-Pass Filter $\frac{s}{\tau_f s + 1}$}
+      \footnotesize
+      \textbf{2. Ellis Zone-Based Open-Loop Tuning:}
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item Tune $K_p$ first for target crossover $\omega_{gc}$ and Phase Margin ($\approx 50^\circ$).
+        \item Add integral gain $K_i$ with zero $\omega_i \approx \omega_{gc}/5$ so phase lag stays $< 12^\circ$ at $\omega_{gc}$.
+      \end{itemize}
     \end{column}
   \end{columns}
 \end{frame}
@@ -95,56 +79,41 @@
 %----------------------------------------------------------------------
 \section{Saturation, Anti-Windup \& Disturbances}
 
-\begin{frame}{Actuator Saturation \& Integrator Windup}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      {\centering
-      \begin{tikzpicture}[scale=0.82]
-        \node (e) {\scriptsize $e$};
-        \node[smallblock, right=0.45cm of e] (pid) {PID};
-        \node[smallblock, right=0.55cm of pid] (sat) {Sat\\$\pm u_{\max}$};
-        \node[smallblock, right=0.55cm of sat] (G) {$G(s)$};
-        \node[right=0.4cm of G] (y) {\scriptsize $y$};
-        \draw[ctrl] (e) -- (pid);
-        \draw[ctrl] (pid) -- node[above, font=\tiny]{$v$} (sat);
-        \draw[ctrl] (sat) -- node[above, font=\tiny]{$u$} (G);
-        \draw[ctrl] (G) -- (y);
-        \draw[ctrl, AccentAmber, dashed] ($(sat.south)+(0,-0.0)$) -- ++(0,-0.45) -| node[below, pos=0.25, font=\tiny]{$K_t(u-v)$} (pid.south);
-      \end{tikzpicture}\par}
-      \vspace{0.15cm}
-      \footnotesize
-      \begin{itemize}
-        \item \textbf{Windup problem:} When actuator saturates ($u \neq v$), error remains large and integrator keeps growing $\implies$ huge overshoot.
-        \item \textbf{Remedies:} Conditional integration (freeze $I$ at limit) or back-calculation $K_t(u - v)$.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \ipadpad{4.8cm}{Sketch Step Response With vs.\ Without Anti-Windup}
-    \end{column}
-  \end{columns}
+\begin{frame}{Actuator Saturation \& Integrator Anti-Windup}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.9]
+      \node (e) {\scriptsize $e$};
+      \node[smallblock, right=0.55cm of e] (pid) {PID};
+      \node[smallblock, right=0.7cm of pid] (sat) {Saturation\\$\pm u_{\max}$};
+      \node[smallblock, right=0.7cm of sat] (G) {$G(s)$};
+      \node[right=0.55cm of G] (y) {\scriptsize $y$};
+      \draw[ctrl] (e) -- (pid);
+      \draw[ctrl] (pid) -- node[above, font=\tiny]{$v$} (sat);
+      \draw[ctrl] (sat) -- node[above, font=\tiny]{$u$} (G);
+      \draw[ctrl] (G) -- (y);
+      \draw[ctrl, AccentAmber, dashed] (sat.south) -- ++(0,-0.55) -| node[below, pos=0.25, font=\tiny]{Back-calculation $K_t(u-v)$} (pid.south);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.15cm}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{4pt}
+    \item \textbf{Windup Problem:} During saturation ($u \neq v$), error persists and the integrator keeps accumulating $\implies$ severe overshoot and slow recovery.
+    \item \textbf{Remedies:} Conditional integration (freeze $I$ when saturated) or back-calculation $K_t(u - v)$.
+  \end{itemize}
 \end{frame}
 
 %----------------------------------------------------------------------
 \begin{frame}{Disturbance Response \& Disturbance Decoupling}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[Dynamic Stiffness (Load Disturbance $T_d \to y$)]
-        \small
-        \[
-          \frac{Y(s)}{D(s)} = \frac{G_d(s)}{1 + C(s)G(s)}
-        \]
-      \end{keybox}
-      \vspace{0.1cm}
-      \footnotesize
-      \begin{itemize}
-        \item High low-freq loop gain (e.g.\ integral $K_i/s$) forces DC disturbance rejection to zero.
-        \item \textbf{Disturbance Decoupling (Ellis Ch.\ 7):} If disturbance $d$ is measured (or estimated), subtract $G^{-1}G_d\, \hat{d}$ before the plant!
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \ipadpad{4.8cm}{Velocity Loop Torque Disturbance Block Diagram}
-    \end{column}
-  \end{columns}
+  \begin{keybox}[Dynamic Stiffness (Load Disturbance $D(s) \to Y(s)$)]
+    \[
+      \frac{Y(s)}{D(s)} = \frac{G_d(s)}{1 + C(s)G(s)}
+    \]
+  \end{keybox}
+  \vspace{0.2cm}
+  \begin{itemize}\setlength{\itemsep}{5pt}
+    \item High low-frequency loop gain (e.g.\ integral term $K_i/s$) forces steady-state disturbance error to zero.
+    \item \textbf{Disturbance Decoupling (Ellis Ch.\ 7):} If disturbance $d$ is measured or estimated, inject $-G^{-1}G_d\,\hat{d}$ directly at the plant input.
+  \end{itemize}
 \end{frame}
 
 %----------------------------------------------------------------------
@@ -152,52 +121,43 @@
 
 \begin{frame}{Two-DOF Architecture: Feedback + Feed-Forward (Ellis Ch.\ 8)}
   \begin{center}
-  \begin{tikzpicture}[scale=0.84]
-    \node (r) {\small $r$};
-    \node[branch, right=0.55cm of r] (br) {};
-    \node[sum, right=0.7cm of br] (s1) {};
-    \node[smallblock, right=0.55cm of s1] (C) {Feedback $C(s)$};
-    \node[sum, right=0.6cm of C] (s2) {};
-    \node[smallblock, right=0.6cm of s2] (G) {Plant $G(s)$};
-    \node[branch, right=0.55cm of G] (by) {};
-    \node[right=0.55cm of by] (y) {\small $y$};
-    \node[smallblock, above=0.55cm of C, draw=AccentBlue] (FF) {\color{AccentBlue}Feed-Forward $F(s)$};
+    \begin{tikzpicture}[scale=0.88]
+      \node (r) {\small $r$};
+      \node[branch, right=0.55cm of r] (br) {};
+      \node[sum, right=0.7cm of br] (s1) {};
+      \node[smallblock, right=0.55cm of s1] (C) {Feedback $C(s)$};
+      \node[sum, right=0.6cm of C] (s2) {};
+      \node[smallblock, right=0.6cm of s2] (G) {Plant $G(s)$};
+      \node[branch, right=0.55cm of G] (by) {};
+      \node[right=0.55cm of by] (y) {\small $y$};
+      \node[smallblock, above=0.55cm of C, draw=AccentBlue] (FF) {\color{AccentBlue}Feed-Forward $F(s)$};
 
-    \draw[ctrl] (r) -- (s1);
-    \draw[ctrl] (s1) -- node[above, font=\tiny]{$e$} (C);
-    \draw[ctrl] (C) -- node[above, font=\tiny]{$u_{fb}$} (s2);
-    \draw[ctrl] (s2) -- node[above, font=\tiny]{$u$} (G);
-    \draw[ctrl] (G) -- (y);
-    \draw[ctrlblue] (br) |- (FF);
-    \draw[ctrlblue] (FF) -| node[right, pos=0.85, font=\tiny]{$u_{ff}$} (s2);
-    \draw[ctrl] (by) -- ++(0,-0.65) -| node[pos=0.93, right, font=\tiny]{$-$} (s1);
-  \end{tikzpicture}
+      \draw[ctrl] (r) -- (s1);
+      \draw[ctrl] (s1) -- node[above, font=\tiny]{$e$} (C);
+      \draw[ctrl] (C) -- node[above, font=\tiny]{$u_{fb}$} (s2);
+      \draw[ctrl] (s2) -- node[above, font=\tiny]{$u$} (G);
+      \draw[ctrl] (G) -- (y);
+      \draw[ctrlblue] (br) |- (FF);
+      \draw[ctrlblue] (FF) -| node[right, pos=0.85, font=\tiny]{$u_{ff}$} (s2);
+      \draw[ctrl] (by) -- ++(0,-0.65) -| node[pos=0.93, right, font=\tiny]{$-$} (s1);
+    \end{tikzpicture}
   \end{center}
-  \vspace{-0.15cm}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \footnotesize
-      \begin{itemize}
-        \item $T_{yr}(s) = \frac{(C + F)G}{1 + CG}$: pick $F(s) \approx G^{-1}(s)$ (filtered) for near-zero tracking lag!
-        \item Feed-forward does \textbf{not} affect loop stability ($1 + CG = 0$).
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \ipadpad{1.9cm}{Command-Path Delay Matching ($e^{-sT_d}$)}
-    \end{column}
-  \end{columns}
+  \vspace{0.1cm}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{4pt}
+    \item $T_{yr}(s) = \dfrac{(C + F)G}{1 + CG}$: choosing $F(s) \approx G^{-1}(s)$ (properly filtered) yields near-zero tracking lag.
+    \item Feed-forward does \textbf{not} alter the closed-loop characteristic polynomial $1 + CG = 0$.
+  \end{itemize}
 \end{frame}
 
 %----------------------------------------------------------------------
 \begin{frame}{In-Class Example: Feed-Forward + PI Velocity Loop}
-  \small
-  For a motor velocity plant $G(s) = \frac{1}{Js + B}$ with PI feedback $C(s) = K_p + \frac{K_i}{s}$:
-  \begin{enumerate}
-    \item Compute $Y(s)/R(s)$ and $Y(s)/\tau_d(s)$ without feed-forward.
-    \item Add acceleration \& viscous feed-forward $F(s) = \hat{J}s + \hat{B}$. Show how $Y(s)/R(s) \to 1$ while disturbance rejection stays governed by $1 + C(s)G(s)$.
+  For a motor velocity plant $G(s) = \dfrac{1}{Js + B}$ with PI feedback $C(s) = K_p + \dfrac{K_i}{s}$:
+  \vspace{0.15cm}
+  \begin{enumerate}\setlength{\itemsep}{6pt}
+    \item Compute $Y(s)/R(s)$ and disturbance sensitivity $Y(s)/\tau_d(s)$ without feed-forward.
+    \item Add acceleration \& viscous feed-forward $F(s) = \hat{J}s + \hat{B}$. Show how $Y(s)/R(s) \to 1$ while disturbance rejection remains governed by $1 + C(s)G(s)$.
   \end{enumerate}
-  \vspace{0.1cm}
-  \ipadpad{3.6cm}{Live Derivation on iPad}
 \end{frame}
 
 \end{document}

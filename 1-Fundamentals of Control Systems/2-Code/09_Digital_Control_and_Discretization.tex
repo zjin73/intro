@@ -5,8 +5,8 @@
 
 \title{Topic 09: Digital Control, Delays \& $z$-Domain Design}
 \subtitle{Distilled from Stefani et al.\ (Ch.\ 11) and Ellis (Ch.\ 4--5)}
-\author{Fundamentals of Control Systems}
-\date{Undergraduate \& Introductory Graduate Lecture Notes}
+\author{Zhiheng Jin}
+\date{Fundamentals of Control Systems}
 
 \begin{document}
 
@@ -17,22 +17,15 @@
 
 %----------------------------------------------------------------------
 \begin{frame}{Topic Roadmap}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \textbf{Goal:} Understand how sampling, hold, computation delay, and finite wordlength alter continuous-time control laws.
-      \vspace{0.25cm}
-      \begin{enumerate}
-        \item Sampled-data control loop (ADC, ZOH, DAC)
-        \item Sampling theorem, aliasing \& quantization
-        \item Digital delays \& phase lag (Ellis Ch.\ 4)
-        \item The $z$-transform \& $s \leftrightarrow z$ mapping
-        \item Discretization (ZOH, Tustin) \& deadbeat design
-      \end{enumerate}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \ipadpad{5.0cm}{Rule of Thumb for Sample Rate $f_s$ vs.\ Bandwidth}
-    \end{column}
-  \end{columns}
+  \textbf{Goal:} Understand how sampling, hold, computation delay, and finite wordlength alter continuous-time control laws.
+  \vspace{0.35cm}
+  \begin{enumerate}\setlength{\itemsep}{6pt}
+    \item Sampled-data control loop (ADC, ZOH, DAC)
+    \item Sampling theorem, aliasing \& quantization
+    \item Digital delays \& phase lag (Ellis Ch.\ 4)
+    \item The $z$-transform \& $s \leftrightarrow z$ stability mapping
+    \item Discretization (ZOH, Tustin) \& deadbeat control
+  \end{enumerate}
 \end{frame}
 
 %----------------------------------------------------------------------
@@ -40,55 +33,40 @@
 
 \begin{frame}{Sampled-Data Control Loop \& Digital Delays}
   \begin{center}
-  \begin{tikzpicture}[scale=0.82]
-    \node (r) {\scriptsize $r[k]$};
-    \node[sum, right=0.45cm of r] (s) {};
-    \node[smallblock, right=0.5cm of s, draw=AccentBlue] (D) {\color{AccentBlue}Digital\\$C(z)$};
-    \node[smallblock, right=0.6cm of D] (zoh) {DAC / ZOH\\$\frac{1-e^{-sT}}{s}$};
-    \node[smallblock, right=0.6cm of zoh] (G) {Plant $G(s)$};
-    \node[branch, right=0.45cm of G] (by) {};
-    \node[right=0.45cm of by] (y) {\scriptsize $y(t)$};
-    \node[smallblock, below=0.45cm of zoh] (adc) {ADC ($T$)};
-    \draw[ctrl] (r) -- (s);
-    \draw[ctrl] (s) -- (D);
-    \draw[ctrl] (D) -- node[above, font=\tiny]{$u[k]$} (zoh);
-    \draw[ctrl] (zoh) -- node[above, font=\tiny]{$u(t)$} (G);
-    \draw[ctrl] (G) -- (y);
-    \draw[ctrl] (by) |- (adc);
-    \draw[ctrl] (adc) -| node[pos=0.92, right, font=\tiny]{$-$} (s);
-  \end{tikzpicture}
+    \begin{tikzpicture}[scale=0.88]
+      \node (r) {\scriptsize $r[k]$};
+      \node[sum, right=0.45cm of r] (s) {};
+      \node[smallblock, right=0.5cm of s, draw=AccentBlue] (D) {\color{AccentBlue}Digital\\$C(z)$};
+      \node[smallblock, right=0.6cm of D] (zoh) {DAC / ZOH\\$\frac{1-e^{-sT}}{s}$};
+      \node[smallblock, right=0.6cm of zoh] (G) {Plant $G(s)$};
+      \node[branch, right=0.45cm of G] (by) {};
+      \node[right=0.45cm of by] (y) {\scriptsize $y(t)$};
+      \node[smallblock, below=0.5cm of zoh] (adc) {ADC ($T$)};
+      \draw[ctrl] (r) -- (s);
+      \draw[ctrl] (s) -- (D);
+      \draw[ctrl] (D) -- node[above, font=\tiny]{$u[k]$} (zoh);
+      \draw[ctrl] (zoh) -- node[above, font=\tiny]{$u(t)$} (G);
+      \draw[ctrl] (G) -- (y);
+      \draw[ctrl] (by) |- (adc);
+      \draw[ctrl] (adc) -| node[pos=0.92, right, font=\tiny]{$-$} (s);
+    \end{tikzpicture}
   \end{center}
-  \vspace{-0.15cm}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \footnotesize
-      \begin{itemize}
-        \item \textbf{ZOH Effective Delay:} $G_{\text{ZOH}}(j\omega) \approx e^{-j\omega T/2} \implies \text{lag} = \frac{\omega T}{2}$.
-        \item \textbf{Total Digital Delay (Ellis Ch.\ 4):} ZOH ($0.5T$) + CPU calculation ($0\text{--}1T$) + velocity diff ($0.5T$).
-        \item \textbf{Sample Time:} Pick $f_s \ge 10\text{--}20 \times f_{BW}$ to limit phase loss!
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \ipadpad{2.0cm}{Compute Phase Loss at $f_{gc} = 50\text{ Hz}$ for $f_s = 1\text{ kHz}$}
-    \end{column}
-  \end{columns}
+  \vspace{0.1cm}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{4pt}
+    \item \textbf{ZOH Effective Delay:} $G_{\text{ZOH}}(j\omega) \approx e^{-j\omega T/2} \implies \text{phase lag} = \frac{\omega T}{2}$.
+    \item \textbf{Total Digital Delay (Ellis Ch.\ 4):} ZOH ($0.5T$) + CPU computation ($0\text{--}1T$) + velocity differentiation ($0.5T$).
+    \item \textbf{Sample Rate Selection:} Pick $f_s \ge 10\text{--}20 \times f_{BW}$ to keep phase margin loss small.
+  \end{itemize}
 \end{frame}
 
 %----------------------------------------------------------------------
 \begin{frame}{Aliasing \& Quantization Effects}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \footnotesize
-      \begin{itemize}
-        \item \textbf{Nyquist-Shannon:} Sample at $f_s > 2 f_{\max}$, else high-freq noise folds down to $|f - k f_s|$ (\textbf{aliasing}).
-        \item \textbf{Anti-Aliasing Filter:} Place analog low-pass filter \emph{before} ADC.
-        \item \textbf{Quantization (ADC / Fixed-point):} Finite resolution $\Delta q$ acts as noise or triggers \textbf{limit cycles} around setpoint.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \ipadpad{4.8cm}{Sketch Aliased Sine Wave ($f = 0.8 f_s$)}
-    \end{column}
-  \end{columns}
+  \begin{itemize}\setlength{\itemsep}{8pt}
+    \item \textbf{Nyquist-Shannon Sampling Theorem:} Sample at $f_s > 2 f_{\max}$; otherwise high-frequency noise folds down to $|f - k f_s|$ (\textbf{aliasing}).
+    \item \textbf{Anti-Aliasing Filter:} Always place an analog low-pass filter \emph{before} the ADC.
+    \item \textbf{Quantization (ADC / Fixed-Point):} Finite resolution $\Delta q$ injects broadband noise and can trigger small-amplitude \textbf{limit cycles} around setpoints.
+  \end{itemize}
 \end{frame}
 
 %----------------------------------------------------------------------
@@ -99,18 +77,17 @@
     \begin{column}{0.48\textwidth}
       \begin{keybox}[$z$-Transform \& Mapping $z = e^{sT}$]
         \scriptsize
-        $X(z) = \sum_{k=0}^\infty x[k] z^{-k}$,\quad $z^{-1} \leftrightarrow$ 1-step delay.
-        \begin{itemize}\setlength{\itemsep}{1.5pt}
+        $X(z) = \sum_{k=0}^\infty x[k]\,z^{-k}$,\quad $z^{-1} \leftrightarrow$ 1-step delay.\\[4pt]
+        Since $z = e^{(\sigma + j\omega)T}$:
+        \begin{itemize}\setlength{\itemsep}{3pt}
           \item Stable LHP ($\sigma < 0$) $\longrightarrow$ \textbf{inside unit circle} ($|z| < 1$).
           \item $j\omega$-axis ($\sigma = 0$) $\longrightarrow$ unit circle ($|z| = 1$).
         \end{itemize}
       \end{keybox}
-      \vspace{0.1cm}
-      \ipadpad{2.1cm}{Constant $\zeta$ Spirals \& $\omega_n$ Curves in $z$}
     \end{column}
     \begin{column}{0.48\textwidth}
       {\centering
-      \begin{tikzpicture}[scale=0.88, transform shape]
+      \begin{tikzpicture}[scale=0.92]
         \fill[SoftBlueBg] (-2.0,-1.0) rectangle (0,1.0);
         \draw[->, InkDark] (-2.1,0) -- (0.7,0) node[right, font=\tiny]{$\sigma$};
         \draw[->, InkDark] (0,-1.1) -- (0,1.1) node[above, font=\tiny]{$j\omega$};
@@ -122,46 +99,30 @@
         \draw[->, InkDark] (3.4,-1.1) -- (3.4,1.1) node[above, font=\tiny]{Im};
         \node[font=\tiny, AccentBlue] at (3.4,0.35) {$|z|<1$};
       \end{tikzpicture}\par}
-      \vspace{0.1cm}
-      \ipadpad{1.85cm}{Check Mapping of $s = -\sigma_0$ and $s = j\frac{\pi}{T}$}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
 \begin{frame}{Discretization Methods \& Deadbeat Control}
-  \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
-      \scriptsize
-      \begin{itemize}\setlength{\itemsep}{1.5pt}
-        \item \textbf{Bilinear (Tustin) Transform:} Substitute
-          \[
-            s \approx \frac{2}{T}\frac{z - 1}{z + 1} \quad (\text{preserves stability!})
-          \]
-          Use frequency prewarping $\omega_0 \to \frac{2}{T}\tan\frac{\omega_0 T}{2}$ for notch/resonant filters.
-        \item \textbf{Step-Invariant (ZOH) Discretization:}
-          \[
-            G(z) = (1 - z^{-1})\,\Ztr\left\{\Lap^{-1}\left[\frac{G(s)}{s}\right]_{t=kT}\right\}
-          \]
-        \item \textbf{Discrete State Space:} $x[k+1] = \Phi x[k] + \Gamma u[k]$. Placing all poles at $z = 0$ gives \textbf{deadbeat} (finite-step) settling!
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      \ipadpad{4.4cm}{Convert Digital PID $C(z)$ to Difference Equation}
-    \end{column}
-  \end{columns}
+  \begin{itemize}\setlength{\itemsep}{7pt}
+    \item \textbf{Bilinear (Tustin) Transform:} Substitute $s \approx \dfrac{2}{T}\dfrac{z - 1}{z + 1}$ (maps LHP $\to |z|<1$, preserving stability; prewarp $\omega_0 \to \frac{2}{T}\tan\frac{\omega_0 T}{2}$ for notch filters).
+    \item \textbf{Step-Invariant (ZOH) Discretization:}
+      \[
+        G(z) = (1 - z^{-1})\,\Ztr\left\{\Lap^{-1}\left[\frac{G(s)}{s}\right]_{t=kT}\right\}
+      \]
+    \item \textbf{Discrete State Space:} $x[k+1] = \Phi x[k] + \Gamma u[k]$. Placing all closed-loop poles at $z = 0$ yields \textbf{deadbeat} (finite-step) settling.
+  \end{itemize}
 \end{frame}
 
 %----------------------------------------------------------------------
 \begin{frame}{In-Class Example: Tustin Discretization of a Lead Compensator}
-  \small
-  Given continuous-time lead compensator $C(s) = 4\,\frac{s + 2}{s + 10}$ with sample period $T = 0.02\text{ s}$:
-  \begin{enumerate}
-    \item Apply the Tustin (bilinear) transform $s = \frac{2}{T}\frac{z-1}{z+1}$ to find $C(z)$.
-    \item Write the real-time C/Python difference equation computing $u[k]$ from $e[k], e[k-1], u[k-1]$.
+  Given continuous-time lead compensator $C(s) = 4\,\dfrac{s + 2}{s + 10}$ with sample period $T = 0.02\text{ s}$:
+  \vspace{0.15cm}
+  \begin{enumerate}\setlength{\itemsep}{6pt}
+    \item Apply the Tustin (bilinear) transform $s = \dfrac{2}{T}\dfrac{z-1}{z+1}$ to find $C(z)$.
+    \item Write the real-time difference equation computing $u[k]$ from $e[k], e[k-1], u[k-1]$.
   \end{enumerate}
-  \vspace{0.1cm}
-  \ipadpad{3.6cm}{Live Derivation on iPad}
 \end{frame}
 
 \end{document}

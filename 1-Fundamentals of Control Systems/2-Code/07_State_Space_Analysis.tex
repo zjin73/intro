@@ -5,8 +5,8 @@
 
 \title{Topic 07: State-Space Modeling, Stability \& Controllability}
 \subtitle{Distilled from Ogata (Ch.\ 9), Stefani et al.\ (Ch.\ 8), and Ellis (Ch.\ 11)}
-\author{Fundamentals of Control Systems}
-\date{Undergraduate \& Introductory Graduate Lecture Notes}
+\author{Zhiheng Jin}
+\date{Fundamentals of Control Systems}
 
 \begin{document}
 
@@ -17,81 +17,64 @@
 
 %----------------------------------------------------------------------
 \begin{frame}{Topic Roadmap}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \textbf{Shift in Perspective:} Move from input-output transfer functions (SISO, zero ICs) to internal state trajectories (MIMO, time-domain).
-      \vspace{0.25cm}
-      \begin{enumerate}
-        \item State-space representation $(A, B, C, D)$
-        \item Canonical \& modal forms; $G(s) \leftrightarrow (A,B,C,D)$
-        \item State transition matrix $\Phi(t) = e^{At}$
-        \item Internal vs.\ BIBO stability
-        \item Controllability \& observability (Kalman criteria)
-      \end{enumerate}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \ipadpad{5.0cm}{Classical vs.\ Modern Control Comparison}
-    \end{column}
-  \end{columns}
+  \textbf{Shift in Perspective:} Move from input-output transfer functions (SISO, zero initial conditions) to internal state trajectories (MIMO, time domain).
+  \vspace{0.35cm}
+  \begin{enumerate}\setlength{\itemsep}{6pt}
+    \item State-space representation $(A, B, C, D)$
+    \item Canonical \& modal forms; $G(s) \leftrightarrow (A,B,C,D)$
+    \item State transition matrix $\Phi(t) = e^{At}$
+    \item Internal vs.\ BIBO stability
+    \item Controllability \& observability (Kalman rank criteria)
+  \end{enumerate}
 \end{frame}
 
 %----------------------------------------------------------------------
 \section{State-Space Representation}
 
 \begin{frame}{Linear Time-Invariant State Equations}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[Continuous-Time LTI State Model]
-        \scriptsize
-        $\dot{x}(t) = A x(t) + B u(t),\quad y(t) = C x(t) + D u(t)$\\[2pt]
-        $x \in \R^n$ (state),\; $u \in \R^m$ (input),\; $y \in \R^p$ (output).
-      \end{keybox}
-      \vspace{0.15cm}
-      {\centering
-      \begin{tikzpicture}[scale=0.72, transform shape]
-        \node (u) {\scriptsize $u$};
-        \node[smallblock, right=0.18cm of u, minimum width=0.55cm] (B) {$B$};
-        \node[sum, right=0.18cm of B, minimum size=0.35cm] (s) {};
-        \node[smallblock, right=0.2cm of s, minimum width=0.65cm] (int) {$\int dt$};
-        \node[branch, right=0.18cm of int] (bx) {};
-        \node[smallblock, right=0.18cm of bx, minimum width=0.55cm] (C) {$C$};
-        \node[right=0.18cm of C] (y) {\scriptsize $y$};
-        \node[smallblock, below=0.35cm of int, minimum width=0.55cm] (A) {$A$};
-        \draw[ctrl] (u) -- (B);
-        \draw[ctrl] (B) -- (s);
-        \draw[ctrl] (s) -- node[above, font=\tiny]{$\dot{x}$} (int);
-        \draw[ctrl] (int) -- node[above, font=\tiny]{$x$} (C);
-        \draw[ctrl] (C) -- (y);
-        \draw[ctrl] (bx) |- (A);
-        \draw[ctrl] (A) -| (s);
-      \end{tikzpicture}\par}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \ipadpad{4.8cm}{Transfer Matrix $G(s) = C(sI - A)^{-1}B + D$}
-    \end{column}
-  \end{columns}
+  \begin{keybox}[Continuous-Time LTI State Model]
+    \[
+      \dot{x}(t) = A x(t) + B u(t), \qquad y(t) = C x(t) + D u(t)
+    \]
+    \scriptsize
+    $x \in \R^n$ (state),\quad $u \in \R^m$ (input),\quad $y \in \R^p$ (output),\quad Transfer matrix: $G(s) = C(sI - A)^{-1}B + D$.
+  \end{keybox}
+  \vspace{0.25cm}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.9]
+      \node (u) {\scriptsize $u$};
+      \node[smallblock, right=0.45cm of u] (B) {$B$};
+      \node[sum, right=0.45cm of B] (s) {};
+      \node[smallblock, right=0.5cm of s] (int) {$\int dt$};
+      \node[branch, right=0.45cm of int] (bx) {};
+      \node[smallblock, right=0.45cm of bx] (C) {$C$};
+      \node[right=0.45cm of C] (y) {\scriptsize $y$};
+      \node[smallblock, below=0.45cm of int] (A) {$A$};
+      \draw[ctrl] (u) -- (B);
+      \draw[ctrl] (B) -- (s);
+      \draw[ctrl] (s) -- node[above, font=\tiny]{$\dot{x}$} (int);
+      \draw[ctrl] (int) -- node[above, font=\tiny]{$x$} (C);
+      \draw[ctrl] (C) -- (y);
+      \draw[ctrl] (bx) |- (A);
+      \draw[ctrl] (A) -| (s);
+    \end{tikzpicture}
+  \end{center}
 \end{frame}
 
 %----------------------------------------------------------------------
 \begin{frame}{Canonical Forms \& Similarity Transformations}
-  \begin{columns}[T]
-    \begin{column}{0.50\textwidth}
-      \footnotesize
-      For $G(s) = \frac{b_1 s^{n-1} + \dots + b_n}{s^n + a_1 s^{n-1} + \dots + a_n}$, state realization is \textbf{not unique} ($z = P^{-1}x$):
-      \begin{itemize}
-        \item \textbf{Controllable (Phase-Variable) Form:}
-          {\scriptsize
-          \[
-            A_c = \begin{bmatrix} 0 & 1 & \cdots & 0 \\ \vdots & & \ddots & \vdots \\ -a_n & -a_{n-1} & \cdots & -a_1 \end{bmatrix},\;
-            B_c = \begin{bmatrix} 0 \\ \vdots \\ 1 \end{bmatrix}
-          \]}
-        \item \textbf{Diagonal / Modal Form:} $A = \operatorname{diag}(\lambda_1, \dots, \lambda_n)$ via eigenvectors (or Jordan blocks for repeated roots).
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.46\textwidth}
-      \ipadpad{4.8cm}{Check Eigenvalues Are Invariant Under $P^{-1}AP$}
-    \end{column}
-  \end{columns}
+  For $G(s) = \dfrac{b_1 s^{n-1} + \dots + b_n}{s^n + a_1 s^{n-1} + \dots + a_n}$, state realization is \textbf{not unique} ($z = P^{-1}x$):
+  \vspace{0.2cm}
+  \begin{itemize}\setlength{\itemsep}{6pt}
+    \item \textbf{Controllable (Phase-Variable) Form:}
+      {\small
+      \[
+        A_c = \begin{bmatrix} 0 & 1 & \cdots & 0 \\ \vdots & & \ddots & \vdots \\ -a_n & -a_{n-1} & \cdots & -a_1 \end{bmatrix}, \qquad
+        B_c = \begin{bmatrix} 0 \\ \vdots \\ 1 \end{bmatrix}
+      \]}
+    \item \textbf{Modal / Diagonal Form:} $A = \operatorname{diag}(\lambda_1, \dots, \lambda_n)$ via eigenvectors (or Jordan blocks for repeated eigenvalues).
+    \item Eigenvalues and $G(s)$ are invariant under similarity transformation $P^{-1} A P$.
+  \end{itemize}
 \end{frame}
 
 %----------------------------------------------------------------------
@@ -99,30 +82,31 @@
 
 \begin{frame}{Time Solution \& State Transition Matrix $\Phi(t) = e^{At}$}
   \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[General Solution]
-        \scriptsize
-        $x(t) = e^{At}x(0) + \int_0^t e^{A(t-\tau)} B u(\tau)\,d\tau$,\quad
-        $e^{At} = \Lap^{-1}\{(sI - A)^{-1}\}$.
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[General Time-Domain Solution]
+        \footnotesize
+        \[
+          x(t) = e^{At}x(0) + \int_0^t e^{A(t-\tau)} B u(\tau)\,d\tau
+        \]
+        $e^{At} = \sum_{k=0}^\infty \frac{A^k t^k}{k!} = \Lap^{-1}\{(sI - A)^{-1}\}$.
       \end{keybox}
-      \vspace{0.05cm}
-      \scriptsize
-      \begin{itemize}\setlength{\itemsep}{1.5pt}
+      \vspace{0.15cm}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{4pt}
         \item \textbf{Asymptotic Stability:} $\re(\lambda_i(A)) < 0$ for all $i$.
-        \item \textbf{BIBO vs.\ Internal:} Canceled unstable modes are BIBO-stable but \textbf{internally unstable}!
+        \item \textbf{BIBO vs.\ Internal:} Unstable hidden modes canceled in $C(sI-A)^{-1}B$ are BIBO-stable but \textbf{internally unstable}!
       \end{itemize}
     \end{column}
-    \begin{column}{0.48\textwidth}
+    \begin{column}{0.44\textwidth}
       {\centering
-      \begin{tikzpicture}[scale=0.72]
+      \begin{tikzpicture}[scale=0.95]
         \draw[->, InkMuted] (-1.8,0) -- (1.8,0) node[right, font=\tiny]{$x_1$};
         \draw[->, InkMuted] (0,-1.4) -- (0,1.4) node[above, font=\tiny]{$x_2$};
         \draw[AccentBlue, thick, ->] (1.3,0.9) .. controls (0.4,1.1) and (-0.6,0.4) .. (-0.15,0.05);
         \draw[AccentBlue, thick, ->] (-1.3,-0.9) .. controls (-0.4,-1.1) and (0.6,-0.4) .. (0.15,-0.05);
         \draw[AccentTeal, thick, ->] (1.1,-0.8) .. controls (0.5,-0.2) .. (0.1,-0.02);
-        \node[font=\tiny, InkDark] at (0,-1.6) {Stable focus / node phase portrait};
+        \node[font=\tiny, InkDark] at (0,-1.65) {Stable focus / node phase portrait};
       \end{tikzpicture}\par}
-      \ipadpad{1.5cm}{Compute $e^{At}$ for $2\times 2$ Example}
     \end{column}
   \end{columns}
 \end{frame}
@@ -130,38 +114,33 @@
 %----------------------------------------------------------------------
 \section{Controllability \& Observability}
 
-\begin{frame}{Controllability \& Observability (Kalman)}
-  \begin{columns}[T]
-    \begin{column}{0.50\textwidth}
-      \begin{keybox}[Kalman Rank Tests ($x \in \R^n$)]
-        \scriptsize
-        \setlength{\arraycolsep}{3pt}
-        \textbf{Controllability:}
-        $\mathcal{C} = \begin{bmatrix} B & AB & \cdots & A^{n-1}B \end{bmatrix}$,\;
-        $\operatorname{rank}(\mathcal{C}) = n$.\\[4pt]
-        \textbf{Observability:}
-        $\mathcal{O} = \begin{bmatrix} C \\ CA \\ \vdots \\ CA^{n-1} \end{bmatrix}$,\;
-        $\operatorname{rank}(\mathcal{O}) = n$.
-      \end{keybox}
-      \scriptsize
-      \textbf{Key Insight:} Pole-zero cancellation in $G(s)$ indicates loss of controllability or observability!
-    \end{column}
-    \begin{column}{0.46\textwidth}
-      \ipadpad{4.5cm}{PBH Test \& Physical Meaning (Inverted Pendulum)}
-    \end{column}
-  \end{columns}
+\begin{frame}{Controllability \& Observability (Kalman Criteria)}
+  \begin{keybox}[Kalman Rank Tests ($x \in \R^n$)]
+    \footnotesize
+    \textbf{Controllability Matrix:}
+    \[
+      \mathcal{C} = \begin{bmatrix} B & AB & A^2B & \cdots & A^{n-1}B \end{bmatrix}, \qquad
+      \text{Controllable} \iff \operatorname{rank}(\mathcal{C}) = n.
+    \]
+    \textbf{Observability Matrix:}
+    \[
+      \mathcal{O} = \begin{bmatrix} C \\ CA \\ \vdots \\ CA^{n-1} \end{bmatrix}, \qquad
+      \text{Observable} \iff \operatorname{rank}(\mathcal{O}) = n.
+    \]
+  \end{keybox}
+  \vspace{0.2cm}
+  \footnotesize
+  \textbf{Key Insight:} Pole-zero cancellation in $G(s)$ indicates loss of controllability or observability of the canceled mode.
 \end{frame}
 
 %----------------------------------------------------------------------
 \begin{frame}{In-Class Example: Linearized Inverted Pendulum on a Cart}
-  \small
   For a cart-pendulum with states $x = [p, \dot{p}, \theta, \dot{\theta}]^T$ and horizontal force $u$:
-  \begin{enumerate}
-    \item Write the linearized state matrices $(A, B)$ around upright equilibrium $\theta = 0$.
+  \vspace{0.15cm}
+  \begin{enumerate}\setlength{\itemsep}{6pt}
+    \item Write the linearized state matrices $(A, B)$ around the upright equilibrium $\theta = 0$.
     \item Compare observability with sensor $y = p$ (cart position only) vs.\ $y = \theta$ (pendulum angle only).
   \end{enumerate}
-  \vspace{0.1cm}
-  \ipadpad{3.6cm}{Live Derivation on iPad}
 \end{frame}
 
 \end{document}

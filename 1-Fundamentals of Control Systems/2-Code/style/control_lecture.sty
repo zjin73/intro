@@ -1,4 +1,4 @@
-% Minimalist, iPad-friendly Beamer style for Control Systems Lectures
+% Minimalist, airy Beamer style for Control Systems Lectures
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{control_lecture}[2026/12/24 Minimalist Control Lecture Style]
 
@@ -15,7 +15,7 @@
 \pgfplotsset{compat=1.18}
 \RequirePackage[most]{tcolorbox}
 
-\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc, patterns, decorations.markings}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc, decorations.markings}
 
 % Minimalist Color Palette
 \definecolor{InkDark}{HTML}{1E293B}
@@ -27,20 +27,25 @@
 \definecolor{SoftBg}{HTML}{F8FAFC}
 \definecolor{SoftBlueBg}{HTML}{EFF6FF}
 \definecolor{BorderGray}{HTML}{CBD5E1}
-\definecolor{DotGray}{HTML}{D5DDE8}
 
-% Beamer Theme Configuration (Clean White Canvas)
+\hypersetup{
+  colorlinks=true,
+  urlcolor=AccentBlue,
+  linkcolor=InkDark
+}
+
+% Beamer Theme Configuration (Clean White Canvas, Generous Breathing Room)
 \usefonttheme{professionalfonts}
 \useinnertheme{circles}
 \setbeamertemplate{navigation symbols}{}
-\setbeamersize{text margin left=0.7cm, text margin right=0.7cm}
+\setbeamersize{text margin left=0.8cm, text margin right=0.8cm}
 
 \setbeamercolor{background canvas}{bg=white}
 \setbeamercolor{normal text}{fg=InkDark}
 \setbeamercolor{structure}{fg=AccentBlue}
 \setbeamercolor{title}{fg=InkDark}
 \setbeamercolor{subtitle}{fg=InkMuted}
-\setbeamercolor{author}{fg=InkMuted}
+\setbeamercolor{author}{fg=InkDark}
 \setbeamercolor{date}{fg=InkMuted}
 \setbeamercolor{frametitle}{fg=InkDark}
 \setbeamercolor{framesubtitle}{fg=InkMuted}
@@ -75,32 +80,34 @@
     \\[3pt]%
     {\color{BorderGray}\hrule height 0.5pt}%
   \end{minipage}%
-  \vspace*{0.12cm}%
+  \vspace*{0.15cm}%
 }
 
-% Minimalist Footline
+% Minimalist Footline with Author & Website
 \newcommand{\lecturetopic}{Control Systems}
 \setbeamertemplate{footline}{%
   \leavevmode%
   \hbox to \paperwidth{%
-    \hspace*{0.7cm}%
-    {\tiny\color{InkMuted}Fundamentals of Control Systems \;\textbar\; \lecturetopic}%
+    \hspace*{0.8cm}%
+    {\tiny\color{InkMuted}Zhiheng Jin \;\textbar\; \href{https://zjin73.github.io}{\color{InkMuted}zjin73.github.io} \;\textbar\; \lecturetopic}%
     \hfill%
     {\tiny\color{InkMuted}\insertframenumber{} / \inserttotalframenumber}%
-    \hspace*{0.7cm}%
+    \hspace*{0.8cm}%
   }%
   \vspace*{0.18cm}%
 }
 
-% Minimalist Title Page
+% Minimalist Title Page with Author & Website
 \setbeamertemplate{title page}{%
-  \vspace*{1.1cm}%
+  \vspace*{1.05cm}%
   {\tiny\color{AccentBlue}\textbf{FUNDAMENTALS OF CONTROL SYSTEMS}}\\[0.35cm]%
   {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle}\\[0.25cm]%
   {\color{AccentBlue}\rule{2.4cm}{1.5pt}}\\[0.35cm]%
-  {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle}\\[1.1cm]%
-  {\footnotesize\color{InkMuted}\insertauthor\par}%
-  \vspace{0.15cm}%
+  {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle}\\[1.0cm]%
+  {\small\bfseries\color{InkDark}\insertauthor\par}%
+  \vspace{0.12cm}%
+  {\footnotesize\href{https://zjin73.github.io}{zjin73.github.io}\par}%
+  \vspace{0.18cm}%
   {\scriptsize\color{InkMuted}\insertdate\par}%
   \vfill%
 }
@@ -113,7 +120,7 @@
   borderline west={2pt}{0pt}{AccentBlue},
   boxrule=0.4pt,
   arc=2pt,
-  left=7pt, right=7pt, top=5pt, bottom=5pt,
+  left=8pt, right=8pt, top=5pt, bottom=5pt,
   fonttitle=\footnotesize\bfseries\color{AccentBlue},
   coltitle=AccentBlue,
   attach title to upper={\par\vspace{2pt}},
@@ -128,35 +135,8 @@
   borderline west={2pt}{0pt}{AccentTeal},
   boxrule=0pt,
   arc=1.5pt,
-  left=7pt, right=7pt, top=4pt, bottom=4pt,
+  left=8pt, right=8pt, top=5pt, bottom=5pt,
   fontupper=\footnotesize\color{InkDark}
-}
-
-% iPad Handwriting / Live Derivation Pad (Dot-grid whitespace)
-% Usage: \ipadpad{3.8cm}{Derivation / Notes}
-\newcommand{\ipadpad}[2]{%
-  \begin{tikzpicture}
-    \def\padw{\dimexpr\linewidth-0.6pt\relax}
-    \def\padh{#1}
-    \draw[draw=BorderGray, line width=0.45pt, dashed, rounded corners=3pt, fill=white]
-      (0,0) rectangle (\padw, \padh);
-    \begin{scope}
-      \clip (0.15,0.15) rectangle (\padw-0.15, \padh-0.35);
-      \pgfmathsetmacro{\xmax}{int(\padw/0.5)}
-      \pgfmathsetmacro{\ymax}{int(\padh/0.5)}
-      \foreach \x in {0.5, 1.0, ..., 15.0} {
-        \ifdim\x cm<\padw
-          \foreach \y in {0.4, 0.9, ..., 7.5} {
-            \ifdim\y cm<\padh
-              \fill[DotGray] (\x, \y) circle (0.45pt);
-            \fi
-          }
-        \fi
-      }
-    \end{scope}
-    \node[anchor=north east, font=\tiny\itshape\color{InkMuted}]
-      at (\padw-0.15, \padh-0.08) {#2};
-  \end{tikzpicture}%
 }
 
 % Standard Control Block Diagram TikZ Styles
@@ -164,7 +144,7 @@
   block/.style={
     draw=InkDark, line width=0.75pt, fill=SoftBg,
     rectangle, rounded corners=1.5pt,
-    minimum height=0.85cm, minimum width=1.45cm,
+    minimum height=0.82cm, minimum width=1.4cm,
     align=center, font=\footnotesize
   },
   smallblock/.style={
@@ -175,7 +155,7 @@
   },
   sum/.style={
     draw=InkDark, line width=0.75pt, fill=white,
-    circle, inner sep=0pt, minimum size=0.48cm,
+    circle, inner sep=0pt, minimum size=0.44cm,
     font=\scriptsize
   },
   branch/.style={

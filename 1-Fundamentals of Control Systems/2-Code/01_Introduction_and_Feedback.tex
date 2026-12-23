@@ -5,8 +5,8 @@
 
 \title{Topic 01: Introduction \& the Feedback Principle}
 \subtitle{Distilled from Ogata (Ch.\ 1), Stefani et al.\ (Ch.\ 1), and Ellis (Ch.\ 1)}
-\author{Fundamentals of Control Systems}
-\date{Undergraduate \& Introductory Graduate Lecture Notes}
+\author{Zhiheng Jin}
+\date{Fundamentals of Control Systems}
 
 \begin{document}
 
@@ -17,21 +17,14 @@
 
 %----------------------------------------------------------------------
 \begin{frame}{Topic Roadmap}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \textbf{Core Question:} How do we make a physical system behave as desired despite disturbances and uncertainty?
-      \vspace{0.3cm}
-      \begin{enumerate}
-        \item Anatomy of a control system
-        \item Open-loop vs.\ closed-loop control
-        \item Why feedback works (disturbance \& sensitivity)
-        \item Design workflow \& performance trade-offs
-      \end{enumerate}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \ipadpad{5.2cm}{Course Logistics / Reading Notes}
-    \end{column}
-  \end{columns}
+  \textbf{Core Question:} How do we make a physical system behave as desired despite disturbances and model uncertainty?
+  \vspace{0.35cm}
+  \begin{enumerate}\setlength{\itemsep}{6pt}
+    \item Anatomy of a control system (plant, sensor, actuator, disturbance)
+    \item Open-loop vs.\ closed-loop architectures
+    \item Why feedback works (disturbance rejection \& sensitivity)
+    \item Design workflow \& fundamental trade-offs
+  \end{enumerate}
 \end{frame}
 
 %----------------------------------------------------------------------
@@ -60,20 +53,13 @@
       \draw[ctrl] (H) -| node[pos=0.92, right, font=\tiny]{$-$} (sum);
     \end{tikzpicture}
   \end{center}
-  \vspace{0.1cm}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \footnotesize
-      \begin{itemize}
-        \item \textbf{Plant} $G(s)$: physical process (motor, furnace, aircraft).
-        \item \textbf{Output} $y(t)$ \& \textbf{Control} $u(t)$.
-        \item \textbf{Disturbance} $d(t)$: unwanted external load or noise.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \ipadpad{2.4cm}{Example: Cruise Control / Servo}
-    \end{column}
-  \end{columns}
+  \vspace{0.15cm}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{4pt}
+    \item \textbf{Plant} $G(s)$: physical process to be controlled (motor, furnace, aircraft).
+    \item \textbf{Controlled output} $y(t)$ \& \textbf{Control signal} $u(t)$ driven by tracking error $e(t)$.
+    \item \textbf{Disturbance} $d(t)$: unwanted external load or internal variation.
+  \end{itemize}
 \end{frame}
 
 %----------------------------------------------------------------------
@@ -92,13 +78,13 @@
           \draw[ctrl] (C) -- node[above, font=\tiny]{$u$} (G);
           \draw[ctrl] (G) -- (y);
         \end{tikzpicture}\par}
-      \vspace{0.18cm}
+      \vspace{0.25cm}
       \begin{keybox}[Open-Loop Control]
-        \scriptsize
-        \begin{itemize}
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{4pt}
           \item Output $y$ is \textbf{not measured}.
-          \item Simple, cheap, \textbf{no feedback instability}.
-          \item Fails under disturbances or plant drift.
+          \item Simple, inexpensive, \textbf{no feedback instability}.
+          \item Sensitive to disturbances and calibration drift.
         \end{itemize}
       \end{keybox}
     \end{column}
@@ -117,93 +103,74 @@
           \draw[ctrl] (G) -- (y);
           \draw[ctrl] (b) -- ++(0,-0.48) -| node[pos=0.92, right, font=\tiny]{$-$} (s);
         \end{tikzpicture}\par}
-      \vspace{0.08cm}
+      \vspace{0.15cm}
       \begin{keybox}[Closed-Loop (Feedback)]
-        \scriptsize
-        \begin{itemize}
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{4pt}
           \item Measures $y$, acts on error $e = r - y$.
-          \item Rejects disturbances \& model error.
-          \item \textbf{Trade-off:} sensor cost + instability risk.
+          \item Rejects disturbances \& plant uncertainty.
+          \item \textbf{Trade-off:} sensor cost + risk of oscillation.
         \end{itemize}
       \end{keybox}
     \end{column}
   \end{columns}
-  \vspace{0.12cm}
-  \ipadpad{1.65cm}{Real-World Examples (Washing Machine vs.\ Thermostat / Cruise Control)}
 \end{frame}
 
 %----------------------------------------------------------------------
 \section{Why Feedback Works}
 
 \begin{frame}{Quantitative Power of Feedback (Static Intuition)}
-  \small
   Consider a scalar plant $y = G u + d$ with proportional controller $u = K(r - y)$:
-  \vspace{0.1cm}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[Closed-Loop Gain \& Disturbance Rejection]
-        \small
-        \[
-          y = \frac{KG}{1 + KG}\, r + \frac{1}{1 + KG}\, d
-        \]
-      \end{keybox}
-      \vspace{0.12cm}
-      \footnotesize
-      \begin{itemize}
-        \item High loop gain ($KG \gg 1$):
-          \begin{itemize}
-            \item $y \approx r$ even when $G$ varies!
-            \item Disturbance $d$ attenuated by $(1 + KG)$.
-          \end{itemize}
-        \item \textbf{Caveat:} Dynamic plants $G(s)$ introduce phase lag, so excess $K$ can cause instability.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \ipadpad{4.6cm}{Derive $y$ and Sensitivity $S_G^T$}
-    \end{column}
-  \end{columns}
+  \vspace{0.25cm}
+  \begin{keybox}[Closed-Loop Gain \& Disturbance Attenuation]
+    \[
+      y = \frac{KG}{1 + KG}\, r + \frac{1}{1 + KG}\, d
+    \]
+  \end{keybox}
+  \vspace{0.25cm}
+  \begin{itemize}\setlength{\itemsep}{5pt}
+    \item \textbf{High loop gain} ($KG \gg 1$): $y \approx r$ even when $G$ varies, and disturbance $d$ is attenuated by $(1 + KG)$.
+    \item \textbf{Dynamic caveat:} Real plants $G(s)$ introduce phase lag, so excessive $K$ can destabilize the loop.
+  \end{itemize}
 \end{frame}
 
 %----------------------------------------------------------------------
 \begin{frame}{Physical Intuition: Speed \& Motion Control}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \small
       \textbf{Case A: Engine Speed (Watt Governor)}
       \begin{itemize}
         \item Load torque rises $\implies$ speed $\omega$ drops.
         \item $\Delta\omega < 0 \implies$ valve admits more fuel.
       \end{itemize}
-      \vspace{0.2cm}
+      \vspace{0.3cm}
       \textbf{Case B: Electric Servo / Thermal}
       \begin{itemize}
         \item Reference $\theta_r \to$ error $\to$ motor torque $\tau$.
-        \item Friction, ambient heat loss act as $d(t)$.
+        \item Friction \& heat loss act as $d(t)$.
       \end{itemize}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{center}
-        \begin{tikzpicture}
-          \begin{axis}[
-            width=6.5cm, height=3.4cm,
-            xlabel={\scriptsize Time $t$},
-            ylabel={\scriptsize Output $y(t)$},
-            xmin=0, xmax=5, ymin=0, ymax=1.45,
-            xtick=\empty, ytick={1}, yticklabels={\scriptsize $r$},
-            axis lines=left,
-            legend style={at={(0.98,0.04)}, anchor=south east, font=\tiny, draw=none, fill=white, fill opacity=0.85, text opacity=1}
-          ]
-            \addplot[forget plot, dashed, color=InkMuted, thick, domain=0:5] {1};
-            \addplot[color=AccentBlue, very thick, domain=0:5, samples=80]
-              {1 - exp(-1.2*x)*(cos(deg(2.5*x)) + 0.48*sin(deg(2.5*x)))};
-            \addlegendentry{Closed-loop}
-            \addplot[color=AccentAmber, thick, domain=0:5, samples=80]
-              {0.72*(1 - exp(-0.9*x))};
-            \addlegendentry{Open-loop (with load)}
-          \end{axis}
-        \end{tikzpicture}
-      \end{center}
-      \ipadpad{1.85cm}{Sketch Disturbance Step at $t=3$}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=6.6cm, height=4.1cm,
+          xlabel={\scriptsize Time $t$},
+          ylabel={\scriptsize Output $y(t)$},
+          xmin=0, xmax=5, ymin=0, ymax=1.45,
+          xtick=\empty, ytick={1}, yticklabels={\scriptsize $r$},
+          axis lines=left,
+          legend style={at={(0.98,0.04)}, anchor=south east, font=\tiny, draw=none, fill=white, fill opacity=0.85, text opacity=1}
+        ]
+          \addplot[forget plot, dashed, color=InkMuted, thick, domain=0:5] {1};
+          \addplot[color=AccentBlue, very thick, domain=0:5, samples=80]
+            {1 - exp(-1.2*x)*(cos(deg(2.5*x)) + 0.48*sin(deg(2.5*x)))};
+          \addlegendentry{Closed-loop}
+          \addplot[color=AccentAmber, thick, domain=0:5, samples=80]
+            {0.72*(1 - exp(-0.9*x))};
+          \addlegendentry{Open-loop (with load)}
+        \end{axis}
+      \end{tikzpicture}\par}
     \end{column}
   \end{columns}
 \end{frame}
@@ -223,38 +190,29 @@
       \draw[ctrlblue] (s2) -- (s3);
       \draw[ctrlblue] (s3) -- (s4);
       \draw[ctrlblue] (s4) -- (s5);
-      \draw[ctrl, dashed] (s5.south) -- ++(0,-0.32) -| node[below, pos=0.25, font=\tiny\color{InkMuted}]{Iterate if specs violated} (s3.south);
+      \draw[ctrl, dashed] (s5.south) -- ++(0,-0.35) -| node[below, pos=0.25, font=\tiny\color{InkMuted}]{Iterate if specs violated} (s3.south);
     \end{tikzpicture}
   \end{center}
-  \vspace{0.15cm}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{takeaway}
-        \textbf{Fundamental Trade-offs:}
-        \begin{itemize}
-          \item Speed of response vs.\ overshoot / saturation
-          \item Disturbance rejection vs.\ sensor noise
-          \item Performance vs.\ robustness to model error
-        \end{itemize}
-      \end{takeaway}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \ipadpad{2.6cm}{Course Map: Classical $\to$ State Space $\to$ Digital}
-    \end{column}
-  \end{columns}
+  \vspace{0.25cm}
+  \begin{takeaway}
+    \textbf{Fundamental Trade-offs:}
+    \begin{itemize}\setlength{\itemsep}{3pt}
+      \item Speed of response vs.\ overshoot and actuator saturation
+      \item Disturbance rejection vs.\ sensor noise amplification
+      \item Nominal performance vs.\ robustness to modeling error
+    \end{itemize}
+  \end{takeaway}
 \end{frame}
 
 %----------------------------------------------------------------------
 \begin{frame}{In-Class Example: Open-Loop vs.\ Feedback Sensitivity}
-  \small
   Suppose a DC motor plant has nominal gain $G_0 = 10$, which drops by $30\%$ under heat ($G = 7$).
   Compare the output error for unit reference $r = 1$:
-  \begin{itemize}
-    \item[(a)] Open-loop prefilter $u = (1/G_0) r$.
-    \item[(b)] Unity feedback with $K = 9$ and pre-gain (or integral action).
-  \end{itemize}
-  \vspace{0.12cm}
-  \ipadpad{4.0cm}{Live Derivation on iPad}
+  \vspace{0.15cm}
+  \begin{enumerate}\setlength{\itemsep}{5pt}
+    \item[(a)] Open-loop prefilter $u = (1/G_0)\,r$.
+    \item[(b)] Unity feedback with proportional gain $K = 9$ and pre-gain (or integral action).
+  \end{enumerate}
 \end{frame}
 
 \end{document}

@@ -5,8 +5,8 @@
 
 \title{Topic 04: Root Locus Analysis \& Compensator Design}
 \subtitle{Distilled from Ogata (Ch.\ 6) and Stefani et al.\ (Ch.\ 4--5)}
-\author{Fundamentals of Control Systems}
-\date{Undergraduate \& Introductory Graduate Lecture Notes}
+\author{Zhiheng Jin}
+\date{Fundamentals of Control Systems}
 
 \begin{document}
 
@@ -17,22 +17,15 @@
 
 %----------------------------------------------------------------------
 \begin{frame}{Topic Roadmap}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \textbf{Idea (W.\ R.\ Evans):} Track how closed-loop poles move in the $s$-plane as gain $K$ varies from $0$ to $\infty$.
-      \vspace{0.25cm}
-      \begin{enumerate}
-        \item Angle \& magnitude conditions
-        \item Core sketching rules
-        \item Adding poles vs.\ zeros (shaping loci)
-        \item Lead, Lag \& Lag-Lead compensators
-        \item Algebraic pole placement
-      \end{enumerate}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \ipadpad{5.0cm}{Why Root Locus Complements Time Specs}
-    \end{column}
-  \end{columns}
+  \textbf{Idea (W.\ R.\ Evans):} Track how closed-loop poles move in the $s$-plane as gain $K$ varies from $0$ to $\infty$.
+  \vspace{0.35cm}
+  \begin{enumerate}\setlength{\itemsep}{6pt}
+    \item Angle \& magnitude criteria
+    \item Core sketching rules
+    \item Positive feedback \& time-delay effects
+    \item Shaping the locus by adding poles vs.\ zeros
+    \item Lead, Lag, Lag-Lead \& algebraic pole placement
+  \end{enumerate}
 \end{frame}
 
 %----------------------------------------------------------------------
@@ -42,17 +35,17 @@
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
       For $1 + K G_0(s)H(s) = 0$ ($K > 0$):
-      \vspace{0.1cm}
+      \vspace{0.15cm}
       \begin{keybox}[Two Fundamental Conditions]
-        \small
-        \textbf{Angle:} $\angle G_0(s)H(s) = \pm 180^\circ(2k+1)$\\[3pt]
-        \textbf{Magnitude:} $K = \frac{1}{|G_0(s)H(s)|} = \frac{\prod |s - p_i|}{\prod |s - z_j|}$
+        \footnotesize
+        \textbf{Angle:} $\angle G_0(s)H(s) = \pm 180^\circ(2k+1)$\\[5pt]
+        \textbf{Magnitude:} $K = \dfrac{1}{|G_0(s)H(s)|} = \dfrac{\prod |s - p_i|}{\prod |s - z_j|}$
       \end{keybox}
-      \vspace{0.12cm}
+      \vspace{0.15cm}
       \footnotesize
       \begin{itemize}
-        \item Any point $s^*$ satisfying the \textbf{angle condition} lies on the root locus for some $K \ge 0$.
-        \item $K=0$: open-loop poles $p_i$.\quad $K\to\infty$: zeros $z_j$ or $\infty$.
+        \item $K=0$: open-loop poles $p_i$.
+        \item $K\to\infty$: open-loop zeros $z_j$ or $\infty$.
       \end{itemize}
     \end{column}
     \begin{column}{0.48\textwidth}
@@ -60,9 +53,9 @@
       \begin{tikzpicture}[scale=0.95]
         \draw[->, InkDark] (-3.5,0) -- (0.8,0) node[right, font=\scriptsize]{$\sigma$};
         \draw[->, InkDark] (0,-0.4) -- (0,2.4) node[above, font=\scriptsize]{$j\omega$};
-        \node[AccentBlue, font=\small] (p1) at (0,0) {$\times$};
-        \node[AccentBlue, font=\small] (p2) at (-2.2,0) {$\times$};
-        \node[AccentTeal, font=\small] (z1) at (-3.1,0) {$\circ$};
+        \node[AccentBlue, font=\small] at (0,0) {$\times$};
+        \node[AccentBlue, font=\small] at (-2.2,0) {$\times$};
+        \node[AccentTeal, font=\small] at (-3.1,0) {$\circ$};
         \coordinate (s) at (-1.3,1.3);
         \fill[AccentAmber] (s) circle (2pt) node[above right, font=\scriptsize, InkDark]{$s^*$};
         \draw[dashed, AccentBlue] (0,0) -- (s);
@@ -72,7 +65,6 @@
         \node[font=\tiny, AccentBlue] at (-1.75,0.2) {$\theta_2$};
         \node[font=\tiny, AccentTeal] at (-2.6,0.18) {$\phi_1$};
       \end{tikzpicture}\par}
-      \ipadpad{2.2cm}{Check $\phi_1 - (\theta_1 + \theta_2) = -180^\circ$}
     \end{column}
   \end{columns}
 \end{frame}
@@ -83,63 +75,55 @@
 \begin{frame}{Essential Root Locus Sketching Rules ($n$ poles, $m$ zeros)}
   \begin{columns}[T]
     \begin{column}{0.52\textwidth}
-      \scriptsize
-      \begin{enumerate}
-        \item \textbf{Branches:} $n$ branches; start at $p_i$ ($K=0$), end at $z_j$ or $\infty$ ($K\to\infty$).
-        \item \textbf{Real Axis:} Points to the left of an \textbf{odd} number of real poles + zeros.
-        \item \textbf{Asymptotes} ($n - m$ branches to $\infty$):
+      \footnotesize
+      \begin{enumerate}\setlength{\itemsep}{3pt}
+        \item \textbf{Branches:} $n$ branches starting at $p_i$, ending at $z_j$ or $\infty$.
+        \item \textbf{Real Axis:} To the left of an \textbf{odd} count of real poles + zeros.
+        \item \textbf{Asymptotes} ($n - m$ branches):
           \[
             \sigma_a = \frac{\sum p_i - \sum z_j}{n - m}, \qquad
             \theta_a = \frac{180^\circ(2k+1)}{n - m}
           \]
-        \item \textbf{Breakaway / Break-in:} Roots of $\frac{dK}{ds} = 0$.
-        \item \textbf{Departure / Arrival Angles:} Angle condition near complex poles/zeros.
+        \item \textbf{Breakaway / Break-in:} Solve $\frac{dK}{ds} = 0$.
+        \item \textbf{Departure / Arrival Angles:} Angle condition near complex roots.
         \item \textbf{$j\omega$-Axis Crossings:} Routh array or set $s = j\omega$.
       \end{enumerate}
     \end{column}
     \begin{column}{0.44\textwidth}
       {\centering
-      \begin{tikzpicture}[scale=0.68]
+      \begin{tikzpicture}[scale=0.9]
         \draw[->, InkDark] (-3.6,0) -- (1.0,0) node[right, font=\tiny]{$\sigma$};
-        \draw[->, InkDark] (0,-1.6) -- (0,1.6) node[above, font=\tiny]{$j\omega$};
-        % Poles at 0, -2, -4 -> centroid -2, asymptotes +-60, 180
+        \draw[->, InkDark] (0,-1.8) -- (0,1.8) node[above, font=\tiny]{$j\omega$};
         \node[InkDark, font=\scriptsize] at (0,0) {$\times$};
         \node[InkDark, font=\scriptsize] at (-1.5,0) {$\times$};
         \node[InkDark, font=\scriptsize] at (-3.0,0) {$\times$};
         \draw[very thick, AccentBlue] (-3.0,0) -- (-3.6,0);
         \draw[very thick, AccentBlue] (0,0) -- (-1.5,0);
-        \draw[dashed, BorderGray] (-1.5,0) -- +(-60:-1.8);
-        \draw[dashed, BorderGray] (-1.5,0) -- +(60:-1.8);
-        % Exact locus approximation
-        \draw[very thick, AccentBlue] (-0.63,0) .. controls (-0.63,0.6) and (-0.2,1.1) .. (0.3,1.55);
-        \draw[very thick, AccentBlue] (-0.63,0) .. controls (-0.63,-0.6) and (-0.2,-1.1) .. (0.3,-1.55);
+        \draw[dashed, BorderGray] (-1.5,0) -- +(-60:-2.0);
+        \draw[dashed, BorderGray] (-1.5,0) -- +(60:-2.0);
+        \draw[very thick, AccentBlue] (-0.63,0) .. controls (-0.63,0.6) and (-0.2,1.1) .. (0.3,1.65);
+        \draw[very thick, AccentBlue] (-0.63,0) .. controls (-0.63,-0.6) and (-0.2,-1.1) .. (0.3,-1.65);
       \end{tikzpicture}\par}
-      \ipadpad{2.2cm}{Verify $G(s)=\frac{K}{s(s+2)(s+4)}$}
+      \vspace{0.15cm}
+      \centering\scriptsize $G(s) = \dfrac{K}{s(s+2)(s+4)}$
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
 \begin{frame}{Special Cases: Positive Feedback \& Time Delay}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \footnotesize
-      \begin{itemize}
-        \item \textbf{Negative Gain / Positive Feedback} ($1 - K G_0(s)H(s) = 0$):
-          \begin{itemize}
-            \item Angle condition becomes $0^\circ \pm 360^\circ k$ ($0^\circ$ locus).
-            \item Real-axis segments lie to the left of an \textbf{even} number of real singularities.
-          \end{itemize}
-        \item \textbf{Time Delay} $e^{-sT}$: adds phase $- \omega T$; can be approximated via Pad\'e:
-          \[
-            e^{-sT} \approx \frac{1 - sT/2}{1 + sT/2} \quad (\text{adds RHP zero!})
-          \]
+  \begin{itemize}\setlength{\itemsep}{8pt}
+    \item \textbf{Positive Feedback / Negative Gain} ($1 - K G_0(s)H(s) = 0$):
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item Angle condition becomes $0^\circ \pm 360^\circ k$ ($0^\circ$ root locus).
+        \item Real-axis segments lie to the left of an \textbf{even} number of real poles + zeros.
       \end{itemize}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \ipadpad{4.8cm}{Sketch $0^\circ$ Locus for $\frac{K}{s(s+2)}$}
-    \end{column}
-  \end{columns}
+    \item \textbf{Time Delay} $e^{-sT}$:
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item Adds phase $-\omega T$ (pulls locus toward RHP, lowering max stable gain).
+        \item First-order Pad\'e approximation: $e^{-sT} \approx \dfrac{1 - sT/2}{1 + sT/2}$ (introduces an RHP zero).
+      \end{itemize}
+  \end{itemize}
 \end{frame}
 
 %----------------------------------------------------------------------
@@ -148,27 +132,23 @@
 \begin{frame}{Shaping the Locus: Adding Poles vs.\ Zeros}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \footnotesize
-      \begin{itemize}
-        \item \textbf{Adding an Open-Loop Pole:} Pulls locus toward the \textbf{right} $\implies$ slower, less stable.
-        \item \textbf{Adding an Open-Loop Zero:} Pulls locus toward the \textbf{left} $\implies$ faster, more damped!
+      \begin{itemize}\setlength{\itemsep}{6pt}
+        \item \textbf{Adding an Open-Loop Pole:} Pulls locus toward the \textbf{right} $\implies$ slower response, reduced stability margin.
+        \item \textbf{Adding an Open-Loop Zero:} Pulls locus toward the \textbf{left} $\implies$ faster transient, higher damping!
       \end{itemize}
-      \vspace{0.15cm}
-      \begin{center}
-      \begin{tikzpicture}[scale=0.82]
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.9]
         \draw[->, InkDark] (-3.5,0) -- (0.6,0);
-        \draw[->, InkDark] (0,-1.2) -- (0,1.2);
+        \draw[->, InkDark] (0,-1.4) -- (0,1.4);
         \node[InkDark, font=\scriptsize] at (0,0) {$\times$};
         \node[InkDark, font=\scriptsize] at (-1.2,0) {$\times$};
         \node[AccentTeal, font=\scriptsize] at (-2.4,0) {$\circ$};
         \draw[very thick, AccentBlue] (-0.6,0) .. controls (-0.6,0.9) and (-1.6,1.1) .. (-2.5,0.6);
         \draw[very thick, AccentBlue] (-0.6,0) .. controls (-0.6,-0.9) and (-1.6,-1.1) .. (-2.5,-0.6);
-        \node[font=\tiny, AccentTeal] at (-2.4,-0.35) {Added zero pulls left};
-      \end{tikzpicture}
-      \end{center}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \ipadpad{4.8cm}{Why Pure Derivative $K(s+z)$ Needs a Pole}
+        \node[font=\tiny, AccentTeal] at (-2.3,-0.35) {Added zero bends locus left};
+      \end{tikzpicture}\par}
     \end{column}
   \end{columns}
 \end{frame}
@@ -176,39 +156,34 @@
 %----------------------------------------------------------------------
 \begin{frame}{Lead, Lag \& Lag-Lead Compensators}
   \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
+    \begin{column}{0.54\textwidth}
       \begin{keybox}[First-Order Compensator $C(s) = K_c \frac{s + z_c}{s + p_c}$]
-        \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1.5pt}
-          \item \textbf{Lead ($z_c < p_c$):} Shifts locus \textbf{left} (faster transient \& damping).
-          \item \textbf{Lag ($p_c < z_c$, near $0$):} Boosts DC gain $K_v$ by $z_c/p_c$.
-          \item \textbf{Lag-Lead:} Combines fast transient + high accuracy.
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item \textbf{Lead ($z_c < p_c$):} Zero closer to origin; shifts locus \textbf{left} (faster transient \& damping).
+          \item \textbf{Lag ($p_c < z_c$, near $0$):} Pole closer to origin; boosts DC gain $K_v$ by $z_c/p_c$ without distorting transient.
+          \item \textbf{Lag-Lead:} Combines fast transient + steady-state accuracy.
         \end{itemize}
       \end{keybox}
-      \vspace{0.05cm}
+    \end{column}
+    \begin{column}{0.42\textwidth}
       {\centering
-      \begin{tikzpicture}[scale=0.68]
-        \draw[->, InkDark] (-3.2,0) -- (0.5,0);
-        \draw[->, InkDark] (0,-0.4) -- (0,0.9);
+      \begin{tikzpicture}[scale=0.95]
+        \draw[->, InkDark] (-3.2,0) -- (0.5,0) node[right, font=\tiny]{$\sigma$};
+        \draw[->, InkDark] (0,-0.4) -- (0,1.1) node[above, font=\tiny]{$j\omega$};
         \node[AccentBlue, font=\scriptsize] at (-0.9,0) {$\circ$};
         \node[AccentBlue, font=\scriptsize] at (-2.4,0) {$\times$};
         \node[above, font=\tiny, AccentBlue] at (-0.9,0.12) {$-z_c$};
         \node[above, font=\tiny, AccentBlue] at (-2.4,0.12) {$-p_c$};
-        \node[font=\tiny, InkMuted] at (-1.6,0.65) {Lead: $z_c < p_c$};
+        \node[font=\tiny, InkMuted] at (-1.6,0.75) {Lead: $z_c < p_c$};
       \end{tikzpicture}\par}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      \ipadpad{4.4cm}{Angle Deficiency $\phi_{\text{req}} = 180^\circ - \angle G(s_d)$}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
 \begin{frame}{In-Class Design: Lead Compensator for $G(s)=\frac{1}{s(s+2)}$}
-  \small
-  Design a lead compensator $C(s) = K_c \frac{s+z_c}{s+p_c}$ for unity-feedback $G(s) = \frac{1}{s(s+2)}$ so that closed-loop dominant poles are at $s_d = -2 \pm j2\sqrt{3}$ ($\zeta = 0.5,\; \omega_n = 4\text{ rad/s}$).
-  \vspace{0.15cm}
-  \ipadpad{4.2cm}{Live Derivation on iPad (Angle Deficiency + Gain $K_c$)}
+  Design a lead compensator $C(s) = K_c \dfrac{s+z_c}{s+p_c}$ for unity-feedback $G(s) = \dfrac{1}{s(s+2)}$ so that closed-loop dominant poles lie at $s_d = -2 \pm j2\sqrt{3}$ ($\zeta = 0.5,\; \omega_n = 4\text{ rad/s}$).
 \end{frame}
 
 \end{document}
