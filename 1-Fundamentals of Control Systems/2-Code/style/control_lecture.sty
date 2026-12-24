@@ -97,20 +97,27 @@
   \vspace*{0.18cm}%
 }
 
-% Minimalist Title Page with Author & Website
+% Minimalist Centered Title Page with Author & Website
 \setbeamertemplate{title page}{%
-  \vspace*{1.05cm}%
-  {\tiny\color{AccentBlue}\textbf{FUNDAMENTALS OF CONTROL SYSTEMS}}\\[0.35cm]%
-  {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle}\\[0.25cm]%
-  {\color{AccentBlue}\rule{2.4cm}{1.5pt}}\\[0.35cm]%
-  \ifx\insertsubtitle\@empty\vspace*{0.5cm}\else%
-    {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle}\\[1.0cm]%
-  \fi%
-  {\small\bfseries\color{InkDark}\insertauthor\par}%
-  \vspace{0.12cm}%
-  {\footnotesize\href{https://zjin73.github.io}{zjin73.github.io}\par}%
-  \vspace{0.18cm}%
-  {\scriptsize\color{InkMuted}\insertdate\par}%
+  \vfill%
+  \begin{center}%
+    {\tiny\color{AccentBlue}\textbf{FUNDAMENTALS OF CONTROL SYSTEMS}}\\[0.35cm]%
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par}%
+    \vspace{0.35cm}%
+    {\color{AccentBlue}\rule{2.4cm}{1.5pt}\par}%
+    \ifx\insertsubtitle\@empty\vspace{0.65cm}\else%
+      \vspace{0.25cm}%
+      {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle\par}%
+      \vspace{0.65cm}%
+    \fi%
+    {\small\bfseries\color{InkDark}\insertauthor\par}%
+    \vspace{0.12cm}%
+    {\footnotesize\href{https://zjin73.github.io}{zjin73.github.io}\par}%
+    \ifx\insertdate\@empty\else%
+      \vspace{0.18cm}%
+      {\scriptsize\color{InkMuted}\insertdate\par}%
+    \fi%
+  \end{center}%
   \vfill%
 }
 
