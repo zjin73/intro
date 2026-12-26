@@ -17,144 +17,423 @@
 %----------------------------------------------------------------------
 \begin{frame}{Outline}
   \begin{enumerate}\setlength{\itemsep}{5pt}
-    \item \textbf{State-Space Equations \& Transfer Matrix:} $(A, B, C, D) \leftrightarrow G(s)$
-    \item \textbf{Canonical Realizations:} Controllable, Observable, Diagonal \& Jordan forms
-    \item \textbf{State Transition Matrix $\Phi(t) = e^{At}$:} properties \& 3 computation methods
-    \item \textbf{Stability in State Space:} asymptotic, Lyapunov equation, internal vs.\ BIBO
-    \item \textbf{Kalman Controllability \& Observability:} derivations, duality, pole-zero cancellation
-    \item \textbf{Benchmark Example:} linearized inverted pendulum on a cart (Stefani Ch.\ 8)
+    \item \textbf{State-Space Modeling \& Transfer Matrix:} physical states, $(A,B,C,D) \leftrightarrow G(s)$
+    \item \textbf{Canonical Realizations:} controllable, observable, modal, real modal \& Jordan forms
+    \item \textbf{Similarity Transforms \& State Transition Matrix:} $\Phi(t) = e^{At}$ \& 3 computation methods
+    \item \textbf{Stability in State Space:} Lyapunov, asymptotic, internal vs.\ BIBO stability
+    \item \textbf{Controllability, Observability \& Kalman Decomposition:} rank, Gramian, PBH, duality
+    \item \textbf{Worked Examples:} Cayley-Hamilton $e^{At}$ \& linearized inverted pendulum (Stefani Ch.\ 8)
   \end{enumerate}
 \end{frame}
 
 %----------------------------------------------------------------------
-\section{State-Space Representations}
+\section{State-Space Modeling \& Realizations}
 
-\begin{frame}{LTI State Equations \& Transfer Matrix}
-  \begin{keybox}[Continuous-Time State Model ($x \in \R^n,\; u \in \R^m,\; y \in \R^p$)]
-    \[
-      \dot{x}(t) = A x(t) + B u(t), \qquad y(t) = C x(t) + D u(t)
-    \]
+\begin{frame}{State, State Variables \& LTI State Equations}
+  \begin{keybox}[Continuous-Time LTI State Model ($x \in \R^n,\; u \in \R^m,\; y \in \R^p$)]
+    \footnotesize
+    $\dot{x}(t) = A x(t) + B u(t), \qquad y(t) = C x(t) + D u(t)$
   \end{keybox}
-  \vspace{0.15cm}
-  \footnotesize
-  \begin{itemize}\setlength{\itemsep}{4pt}
-    \item Taking Laplace transforms with $x(0) = 0$:
-      \[
-        s X(s) = A X(s) + B U(s) \implies G(s) = \frac{Y(s)}{U(s)} = C(sI - A)^{-1}B + D = \frac{C\operatorname{adj}(sI - A)B}{\det(sI - A)} + D
-      \]
-    \item \textbf{Similarity Transform ($x = Pz$, $\det P \neq 0$):}
-      $\tilde{A} = P^{-1}AP,\; \tilde{B} = P^{-1}B,\; \tilde{C} = CP,\; \tilde{D} = D$. Eigenvalues $\det(sI - \tilde{A}) = \det(sI - A)$ and $G(s)$ remain \textbf{invariant}!
-  \end{itemize}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Canonical Realizations (Ogata Sec.\ 9-2)}
-  For strictly proper $G(s) = \dfrac{b_1 s^{n-1} + \dots + b_n}{s^n + a_1 s^{n-1} + \dots + a_n}$:
-  \vspace{0.15cm}
+  \vspace{0.04cm}
   \begin{columns}[T]
-    \begin{column}{0.49\textwidth}
-      \begin{keybox}[Controllable Canonical Form]
-        \scriptsize
-        \setlength{\arraycolsep}{2.5pt}
-        \[
-          A_c = \begin{bmatrix} 0 & 1 & \cdots & 0 \\ \vdots & & \ddots & \vdots \\ 0 & 0 & \cdots & 1 \\ -a_n & -a_{n-1} & \cdots & -a_1 \end{bmatrix},\;
-          B_c = \begin{bmatrix} 0 \\ \vdots \\ 0 \\ 1 \end{bmatrix}
-        \]
-        $C_c = \begin{bmatrix} b_n & b_{n-1} & \cdots & b_1 \end{bmatrix}$.
-      \end{keybox}
+    \begin{column}{0.52\textwidth}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item \textbf{State $x(t)$:} smallest set of variables at $t_0$ that, together with $u(t)$ ($t \ge t_0$), uniquely determines $x(t)$ and $y(t)$.
+        \item \textbf{Physical State Selection (Energy Storage):}
+          \begin{itemize}\setlength{\itemsep}{1.5pt}
+            \item \emph{RLC circuits:} inductor currents $i_L$, capacitor voltages $v_C$.
+            \item \emph{Mechanical:} positions $q,\theta$ and velocities $\dot{q},\omega$.
+            \item \emph{DC motor:} armature current $i_a$, shaft angle $\theta$, speed $\omega$.
+          \end{itemize}
+      \end{itemize}
     \end{column}
-    \begin{column}{0.47\textwidth}
-      \begin{keybox}[Observable \& Modal Canonical Forms]
-        \scriptsize
-        \textbf{Observable Form:} $A_o = A_c^T$,\; $B_o = C_c^T$,\; $C_o = B_c^T$.\\[6pt]
-        \textbf{Diagonal / Jordan Form ($P$ of eigenvectors):}\\
-        If poles $\lambda_i$ are distinct, $P^{-1}AP = \operatorname{diag}(\lambda_1,\dots,\lambda_n)$; repeated eigenvalues with deficient eigenvectors yield Jordan blocks.
-      \end{keybox}
+    \begin{column}{0.46\textwidth}
+      \vspace{0.05cm}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.72, transform shape]
+          \node (u) {\scriptsize $u$};
+          \node[smallblock, right=0.32cm of u] (B) {$B$};
+          \node[sum, right=0.38cm of B] (s1) {};
+          \node[smallblock, right=0.42cm of s1] (int) {$\int$};
+          \node[branch, right=0.42cm of int] (bx) {};
+          \node[smallblock, right=0.42cm of bx] (C) {$C$};
+          \node[sum, right=0.38cm of C] (s2) {};
+          \node[right=0.32cm of s2] (y) {\scriptsize $y$};
+          \node[smallblock, below=0.5cm of int] (A) {$A$};
+          \node[smallblock, above=0.5cm of int] (D) {$D$};
+          \node[branch, right=0.15cm of u] (bu) {};
+
+          \draw[ctrl] (u) -- (B);
+          \draw[ctrl] (B) -- node[above, pos=0.7, font=\tiny]{$+$} (s1);
+          \draw[ctrl] (s1) -- node[above, font=\tiny]{$\dot{x}$} (int);
+          \draw[ctrl] (int) -- node[above, font=\tiny]{$x$} (C);
+          \draw[ctrl] (C) -- node[above, pos=0.7, font=\tiny]{$+$} (s2);
+          \draw[ctrl] (s2) -- (y);
+          \draw[ctrl] (bx) |- (A);
+          \draw[ctrl] (A) -| node[pos=0.9, right, font=\tiny]{$+$} (s1);
+          \draw[ctrl] (bu) |- (D);
+          \draw[ctrl] (D) -| node[pos=0.9, right, font=\tiny]{$+$} (s2);
+        \end{tikzpicture}
+      \end{center}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\section{State Transition Matrix \& Stability}
-
-\begin{frame}{Time Solution \& State Transition Matrix $\Phi(t) = e^{At}$}
-  \begin{keybox}[Homogeneous \& Forced Solutions (Ogata Sec.\ 9-4)]
+\begin{frame}{MIMO Transfer Matrix \& Eigenvalues vs.\ Poles}
+  Taking the Laplace transform of $\dot{x} = Ax + Bu,\; y = Cx + Du$ with $x(0) = 0$:
+  \begin{keybox}[Transfer Function Matrix $G(s) \in \C^{p \times m}$]
     \footnotesize
     \[
-      x(t) = e^{At}x(0) + \int_0^t e^{A(t-\tau)} B u(\tau)\,d\tau, \qquad
-      e^{At} = \sum_{k=0}^\infty \frac{A^k t^k}{k!}
+      sX(s) = AX(s) + BU(s) \implies X(s) = (sI - A)^{-1} B U(s)
     \]
-    Properties: $\Phi(0)=I$,\; $\dot{\Phi}(t) = A\Phi(t)$,\; $\Phi^{-1}(t) = \Phi(-t)$,\; $\Phi(t_2-t_0) = \Phi(t_2-t_1)\Phi(t_1-t_0)$.
+    \[
+      G(s) = C(sI - A)^{-1} B + D = \frac{C \operatorname{adj}(sI - A) B + D\det(sI - A)}{\det(sI - A)}
+    \]
   \end{keybox}
-  \vspace{0.15cm}
+  \vspace{0.12cm}
   \footnotesize
-  \textbf{Three Methods to Compute $e^{At}$:}
-  \begin{enumerate}\setlength{\itemsep}{3pt}
-    \item \textbf{Laplace Transform:} $e^{At} = \Lap^{-1}\{(sI - A)^{-1}\}$.
-    \item \textbf{Diagonalization:} $e^{At} = P\,\operatorname{diag}(e^{\lambda_1 t}, \dots, e^{\lambda_n t})\,P^{-1}$.
-    \item \textbf{Cayley-Hamilton Theorem:} $e^{At} = \sum_{k=0}^{n-1} \alpha_k(t) A^k$, solving $e^{\lambda_i t} = \sum_{k=0}^{n-1}\alpha_k(t)\lambda_i^k$.
+  \begin{itemize}\setlength{\itemsep}{4pt}
+    \item \textbf{MIMO Entry:} $G_{ij}(s) = Y_i(s)/U_j(s)$ with all other inputs $U_{k \neq j}(s) = 0$.
+    \item \textbf{Poles vs.\ Eigenvalues:} Every pole of $G(s)$ is an eigenvalue of $A$ ($\det(sI-A) = 0$), i.e., $\operatorname{poles}(G) \subseteq \sigma(A)$.
+    \item \textbf{Equality $\operatorname{poles}(G) = \sigma(A)$} holds iff there is \emph{no pole-zero cancellation} (system is minimal).
+  \end{itemize}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Canonical Realizations I: Controllable \& Observable Forms}
+  {\scriptsize For $G(s) = \dfrac{b_0 s^n + b_1 s^{n-1} + \dots + b_n}{s^n + a_1 s^{n-1} + \dots + a_n}$ with $\tilde{b}_k \triangleq b_k - a_k b_0$:}
+  \begin{columns}[T]
+    \begin{column}{0.485\textwidth}
+      \begin{keybox}[Controllable Canonical (Phase-Variable)]
+        \scriptsize
+        \setlength{\arraycolsep}{1.5pt}\renewcommand{\arraystretch}{0.92}
+        \[
+          A_c = \begin{bmatrix} 0 & 1 & \cdots & 0 \\ \vdots & & \ddots & \vdots \\ 0 & 0 & \cdots & 1 \\ -a_n & -a_{n-1} & \cdots & -a_1 \end{bmatrix}\!,\;
+          B_c = \begin{bmatrix} 0 \\ \vdots \\ 0 \\ 1 \end{bmatrix}
+        \]
+        $C_c = \begin{bmatrix} \tilde{b}_n & \tilde{b}_{n-1} & \cdots & \tilde{b}_1 \end{bmatrix}$,\; $D_c = b_0$.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{keybox}[Observable Canonical (Dual Form)]
+        \scriptsize
+        \setlength{\arraycolsep}{1.5pt}
+        \[
+          A_o = A_c^T = \begin{bmatrix} 0 & \cdots & 0 & -a_n \\ 1 & \cdots & 0 & -a_{n-1} \\ \vdots & \ddots & & \vdots \\ 0 & \cdots & 1 & -a_1 \end{bmatrix}\!,\;
+          B_o = \begin{bmatrix} \tilde{b}_n \\ \vdots \\ \tilde{b}_1 \end{bmatrix}
+        \]
+        $C_o = B_c^T = \begin{bmatrix} 0 & \cdots & 0 & 1 \end{bmatrix}$,\; $D_o = b_0$.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \vspace{0.01cm}
+  \begin{takeaway}
+    \scriptsize
+    \textbf{Design Utility:} $(A_c, B_c)$ is always controllable (pole placement); $(A_o, C_o)$ is always observable (observers).
+  \end{takeaway}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Canonical Realizations II: Modal, Real Modal \& Jordan Forms}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{5pt}
+    \item \textbf{Diagonal / Modal Form (Distinct Poles, Ogata 9-2):} Partial fraction expansion $G(s) = b_0 + \sum_{i=1}^n \frac{r_i}{s - \lambda_i}$ yields
+      \[
+        A = \operatorname{diag}(\lambda_1, \dots, \lambda_n), \qquad B = \begin{bmatrix} 1 & \cdots & 1 \end{bmatrix}^T, \qquad C = \begin{bmatrix} r_1 & \cdots & r_n \end{bmatrix}, \qquad D = b_0
+      \]
+      (Equivalently, with eigenvector matrix $P = [v_1 \;\cdots\; v_n]$, $P^{-1}AP = \Lambda$ decouples every mode $\dot{z}_i = \lambda_i z_i + \tilde{b}_i u$.)
+    \item \textbf{Real Modal Form for Complex Conjugate Roots (Stefani 8.3.3):} For $\lambda_{1,2} = \sigma \pm j\omega$, pair eigenvectors $v_{1,2} = u \pm jw$ into $P_r = [u \;\; w]$ to avoid complex matrices via a $2\times 2$ real block:
+      \[
+        P_r^{-1} A P_r = \begin{bmatrix} \sigma & \omega \\ -\omega & \sigma \end{bmatrix}
+      \]
+    \item \textbf{Jordan Canonical Form (Repeated Roots with Deficient Eigenvectors):} A pole $\lambda_1$ with PFE $\sum_{k=1}^q \frac{c_k}{(s-\lambda_1)^k}$ forms an upper-bidiagonal $q \times q$ Jordan block $J_q(\lambda_1)$ with $\lambda_1$ on the diagonal and $1$ on the superdiagonal.
+  \end{itemize}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Similarity Transformations \& Invariance Proofs}
+  For any nonsingular $P \in \R^{n\times n}$, changing coordinates via $x = P z$ (i.e., $z = P^{-1}x$) yields an algebraically equivalent realization:
+  \begin{keybox}[Transformed State Matrices]
+    \footnotesize
+    \[
+      \dot{z} = \bar{A}z + \bar{B}u, \quad y = \bar{C}z + \bar{D}u \qquad\text{where}\quad
+      \bar{A} = P^{-1}AP,\;\; \bar{B} = P^{-1}B,\;\; \bar{C} = CP,\;\; \bar{D} = D
+    \]
+  \end{keybox}
+  \vspace{0.1cm}
+  \footnotesize
+  \begin{enumerate}\setlength{\itemsep}{4pt}
+    \item \textbf{Invariance of Characteristic Polynomial \& Eigenvalues:}
+      \[
+        \det(sI - \bar{A}) = \det\big(P^{-1}(sI - A)P\big) = \det(P^{-1})\det(sI - A)\det(P) = \det(sI - A)
+      \]
+    \item \textbf{Invariance of Transfer Function Matrix:}
+      \[
+        \bar{G}(s) = \bar{C}(sI - \bar{A})^{-1}\bar{B} + \bar{D} = CP\big[P^{-1}(sI - A)P\big]^{-1}P^{-1}B + D = C(sI - A)^{-1}B + D = G(s)
+      \]
   \end{enumerate}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Stability in State Space: Internal vs.\ BIBO (Stefani Sec.\ 8.5)}
-  \begin{itemize}\setlength{\itemsep}{6pt}
-    \item \textbf{Asymptotic Stability ($\dot{x} = Ax$):} Equilibrium $x=0$ is asymptotically stable $\iff$ all eigenvalues satisfy $\re(\lambda_i(A)) < 0$.
-    \item \textbf{Lyapunov Direct Method (LTI):} $A$ is Hurwitz $\iff$ for any symmetric $Q \succ 0$, the Lyapunov equation $A^T P + PA = -Q$ has a unique symmetric solution $P \succ 0$ ($V(x) = x^T P x > 0$, $\dot{V} = -x^T Q x < 0$).
-    \item \textbf{Internal vs.\ BIBO Stability:}
-      \begin{itemize}\setlength{\itemsep}{3pt}
-        \item Asymptotic stability $\implies$ BIBO stability (all poles of $G(s)$ lie in LHP).
-        \item \textbf{Converse fails if unstable modes cancel!} Example: $\dot{x} = \operatorname{diag}(-2, +1)x + [1, 0]^T u$, $y = [1, 1]x$ has $G(s) = \frac{1}{s+2}$ (BIBO stable) yet $x_2(t) = e^t x_2(0) \to \infty$!
+\section{Time Solution \& Matrix Exponential}
+
+\begin{frame}{Time Solution \& Properties of $\Phi(t) = e^{At}$ (Ogata 9-4)}
+  \begin{keybox}[Homogeneous \& Forced Solutions (Duhamel Integral)]
+    \footnotesize
+    Using integrating factor $e^{-At}$ on $\dot{x} - Ax = Bu$ and integrating from $t_0$ to $t$ gives:
+    \[
+      x(t) = \Phi(t - t_0)x(t_0) + \int_{t_0}^t \Phi(t - \tau) B u(\tau)\,d\tau, \qquad
+      \Phi(t) \triangleq e^{At} = \sum_{k=0}^\infty \frac{A^k t^k}{k!}
+    \]
+  \end{keybox}
+  \vspace{0.1cm}
+  \footnotesize
+  \textbf{Four Fundamental Properties of $\Phi(t) = e^{At}$:}
+  \begin{enumerate}\setlength{\itemsep}{3pt}
+    \item \textbf{Initial Value \& ODE:} $\Phi(0) = I$,\; $\dot{\Phi}(t) = A\Phi(t) = \Phi(t)A$.
+    \item \textbf{Always Nonsingular:} $\Phi^{-1}(t) = \Phi(-t) = e^{-At}$ for all $t \in \R$.
+    \item \textbf{Semigroup / Transition:} $\Phi(t_2 - t_0) = \Phi(t_2 - t_1)\Phi(t_1 - t_0)$ and $[\Phi(t)]^k = \Phi(kt)$.
+    \item \textbf{Commutativity Caveat:} $e^{(A+B)t} = e^{At}e^{Bt}$ holds \emph{if and only if} $AB = BA$.
+  \end{enumerate}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Computing $\Phi(t) = e^{At}$: Three Analytical Methods (Ogata 9-5)}
+  \footnotesize
+  \begin{enumerate}\setlength{\itemsep}{3pt}
+    \item \textbf{Method 1 — Laplace Resolvent:}
+      $\Phi(t) = \Lap^{-1}\{(sI - A)^{-1}\}$ (always applies; invert $(sI-A)$ and apply elementwise PFE).
+    \item \textbf{Method 2 — Modal / Jordan Diagonalization:}
+      If $A = P\Lambda P^{-1}$ with distinct $\lambda_i$, $e^{At} = P\,\operatorname{diag}(e^{\lambda_1 t},\dots,e^{\lambda_n t})\,P^{-1}$. For a $3\times 3$ Jordan block $J_3(\lambda)$, $e^{At} = Se^{Jt}S^{-1}$ with
+      \[
+        e^{J_3(\lambda)t} = e^{\lambda t}\begin{bmatrix} 1 & t & t^2/2! \\ 0 & 1 & t \\ 0 & 0 & 1 \end{bmatrix}
+      \]
+    \item \textbf{Method 3 — Cayley-Hamilton \& Sylvester Interpolation:}
+      Since $A$ satisfies its minimal polynomial $f(A) = 0$ of degree $m \le n$, every power $A^k$ reduces to $\operatorname{span}\{I,\dots,A^{m-1}\}$:
+      \[
+        e^{At} = \sum_{k=0}^{m-1} \alpha_k(t) A^k, \qquad\text{solving } e^{\lambda_i t} = \sum_{k=0}^{m-1} \alpha_k(t)\lambda_i^k \;\;\text{(and }\tfrac{d^j}{d\lambda^j}\text{ for repeated }\lambda_i\text{)}
+      \]
+  \end{enumerate}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Stability in State Space}
+
+\begin{frame}{Stability in State Space: Lyapunov, Asymptotic \& Internal vs.\ BIBO}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{5pt}
+    \item \textbf{Equilibrium $x=0$ of $\dot{x} = Ax$ (Stefani 8.5):}
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item \emph{Lyapunov Stable:} $\forall \epsilon > 0,\;\exists \delta > 0$ s.t.\ $\|x(0)\| < \delta \implies \|x(t)\| < \epsilon\;\forall t \ge 0$ (allows simple $j\omega$ poles).
+        \item \emph{Asymptotically Stable:} Lyapunov stable and $\lim_{t\to\infty}x(t) = 0 \iff \re(\lambda_i(A)) < 0\;\forall i$ ($A$ is Hurwitz).
+      \end{itemize}
+    \item \textbf{Lyapunov Equation (LTI):} $A$ is Hurwitz $\iff$ for any $Q = Q^T \succ 0$, there exists a unique $P = P^T \succ 0$ solving $A^T P + PA = -Q$ (energy $V(x) = x^T P x > 0$, dissipation $\dot{V} = -x^T Q x < 0$).
+    \item \textbf{Internal Stability vs.\ BIBO Stability:}
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item Asymptotic (internal) stability $\implies$ BIBO stability (all poles of $G(s)$ lie in open LHP).
+        \item \textbf{Converse fails under unstable pole-zero cancellation!} Example:
+          {\scriptsize
+          \[
+            \dot{x} = \begin{bmatrix} -2 & 0 \\ 0 & +1 \end{bmatrix}x + \begin{bmatrix} 1 \\ 0 \end{bmatrix}u, \quad y = \begin{bmatrix} 1 & 1 \end{bmatrix}x
+            \implies G(s) = \frac{1}{s+2}\;\text{(BIBO stable), yet } x_2(t) = e^t x_2(0) \to \infty!
+          \]}
       \end{itemize}
   \end{itemize}
 \end{frame}
 
 %----------------------------------------------------------------------
-\section{Controllability \& Observability}
+\section{Controllability, Observability \& Kalman Decomposition}
 
-\begin{frame}{Controllability \& Observability (Ogata Sec.\ 9-6, 9-7)}
-  \begin{keybox}[Kalman Rank Theorems ($x \in \R^n$)]
+\begin{frame}{Controllability: Kalman Rank, Gramian \& PBH Tests (Ogata 9-6)}
+  \begin{keybox}[Complete State Controllability ($x \in \R^n,\; u \in \R^m$)]
     \footnotesize
-    \textbf{Complete State Controllability:} Every $x(0)$ can be steered to any $x(t_1)$ in finite time $\iff$
-    \[
-      \operatorname{rank}(\mathcal{C}) = n, \qquad \mathcal{C} = \begin{bmatrix} B & AB & A^2B & \cdots & A^{n-1}B \end{bmatrix}
-    \]
-    \textbf{Complete Observability:} Every $x(0)$ can be uniquely reconstructed from $y(t), u(t)$ over $[0, t_1]$ $\iff$
-    \[
-      \operatorname{rank}(\mathcal{O}) = n, \qquad \mathcal{O} = \begin{bmatrix} C \\ CA \\ \vdots \\ CA^{n-1} \end{bmatrix}
-    \]
+    Every initial state $x(0)$ can be steered to any target $x(t_1)$ in finite time $t_1 > 0$ $\iff$ any of these equivalent conditions holds:
   \end{keybox}
-  \vspace{0.1cm}
-  \scriptsize
-  \textbf{Duality:} $(A, B)$ is controllable $\iff$ $(A^T, B^T)$ is observable.\quad
-  \textbf{Stabilizability / Detectability:} Uncontrollable / unobservable modes are all stable.
+  \vspace{0.08cm}
+  \footnotesize
+  \begin{enumerate}\setlength{\itemsep}{4pt}
+    \item \textbf{Kalman Rank Test:} $\operatorname{rank}(\mathcal{C}) = n$, where $\mathcal{C} = \begin{bmatrix} B & AB & A^2B & \cdots & A^{n-1}B \end{bmatrix} \in \R^{n \times nm}$.\\
+      {\scriptsize\color{InkMuted}Proof idea: Cayley-Hamilton collapses $e^{-A\tau} = \sum_{k=0}^{n-1}\alpha_k(\tau)A^k$ in $x(0) = -\int_0^{t_1}e^{-A\tau}Bu(\tau)\,d\tau$.}
+    \item \textbf{Controllability Gramian:} $W_c(t_1) = \int_0^{t_1} e^{A\tau}BB^T e^{A^T\tau}\,d\tau \succ 0$ (minimum-energy input uses $W_c^{-1}$).
+    \item \textbf{PBH Rank / Eigenvector Test:} $\operatorname{rank}[\lambda I - A \;\mid\; B] = n\;\;\forall \lambda \in \sigma(A)$ (equivalently, no left eigenvector $v^T A = \lambda v^T$ has $v^T B = 0$).
+  \end{enumerate}
+  \vspace{0.05cm}
+  {\scriptsize\textbf{Output Controllability:} $y(t_1)$ can be steered arbitrarily $\iff \operatorname{rank}[CB \;\; CAB \;\; \cdots \;\; CA^{n-1}B \;\; D] = p$.}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Modal, PBH Tests \& Pole-Zero Cancellation (Ogata Ex.\ 9-13)}
+\begin{frame}{Observability \& Kalman Duality Theorem (Ogata 9-7)}
+  \begin{keybox}[Complete Observability ($x \in \R^n,\; y \in \R^p$)]
+    \footnotesize
+    Any $x(0)$ is uniquely reconstructed from $y(t), u(t)$ over $[0, t_1]$ $\iff$ any of these holds:
+  \end{keybox}
+  \vspace{0.04cm}
   \footnotesize
-  \begin{itemize}\setlength{\itemsep}{6pt}
-    \item \textbf{Modal Test (Distinct $\lambda_i$):} Transform $z = P^{-1}x$ so $\dot{z} = \Lambda z + (P^{-1}B)u$, $y = (CP)z$.\\
-      Controllable $\iff$ no row of $P^{-1}B$ is zero.\quad Observable $\iff$ no column of $CP$ is zero.
-    \item \textbf{PBH Rank Test (Valid for all $A$):}\\
-      Controllable $\iff \operatorname{rank}[\lambda I - A \;\mid\; B] = n \;\;\forall \lambda \in \C$.\\
-      Observable $\iff \operatorname{rank}\!\begin{bmatrix}\lambda I - A \\ C\end{bmatrix} = n \;\;\forall \lambda \in \C$.
-    \item \textbf{Transfer Function Theorem (SISO):} A minimal realization $(A,B,C)$ is both controllable and observable $\iff$ \textbf{no pole-zero cancellation} occurs in $G(s) = C(sI-A)^{-1}B$.
-  \end{itemize}
+  \begin{enumerate}\setlength{\itemsep}{2.5pt}
+    \item \textbf{Kalman Rank Test:} $\operatorname{rank}(\mathcal{O}) = n$, where $\mathcal{O} = \begin{bmatrix} C^T & (CA)^T & \cdots & (CA^{n-1})^T \end{bmatrix}^T \in \R^{pn \times n}$.
+    \item \textbf{Observability Gramian:} $W_o(t_1) = \int_0^{t_1} e^{A^T\tau} C^T C e^{A\tau}\,d\tau \succ 0$.
+    \item \textbf{PBH Rank / Eigenvector Test:} $\operatorname{rank}\!\begin{bmatrix}\lambda I - A \\ C\end{bmatrix} = n\;\;\forall \lambda \in \sigma(A)$ (no right eigenvector $Aw = \lambda w$ has $Cw = 0$).
+  \end{enumerate}
+  \vspace{0.04cm}
+  \begin{takeaway}
+    \scriptsize
+    \textbf{Kalman Duality:} $(A, B)$ controllable $\iff (A^T, B^T)$ observable;\; $(A, C)$ observable $\iff (A^T, C^T)$ controllable. Pole-placement algorithms yield observer algorithms via $(A, B) \leftrightarrow (A^T, C^T)$.
+  \end{takeaway}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Worked Example: Linearized Inverted Pendulum (Stefani Sec.\ 8.7)}
-  For a cart ($M$) + pendulum ($m, \ell$) linearized about upright $\theta = 0$ with state $x = [p, \dot{p}, \theta, \dot{\theta}]^T$ and horizontal force $u$:
-  \[
-    A = \begin{bmatrix} 0 & 1 & 0 & 0 \\ 0 & 0 & -\frac{mg}{M} & 0 \\ 0 & 0 & 0 & 1 \\ 0 & 0 & \frac{(M+m)g}{M\ell} & 0 \end{bmatrix}, \qquad
-    B = \begin{bmatrix} 0 \\ \frac{1}{M} \\ 0 \\ -\frac{1}{M\ell} \end{bmatrix}
-  \]
+\begin{frame}{Kalman Canonical Decomposition \& Minimal Realizations}
+  A similarity transform $T$ partitions $\R^n$ into 4 subspaces: $x_{c\bar{o}}$ (controllable, unobservable), $x_{co}$ (both), $x_{\bar{c}\bar{o}}$ (neither), $x_{\bar{c}o}$ (uncontrollable, observable):
+  \vspace{0.08cm}
+  \begin{columns}[T]
+    \begin{column}{0.59\textwidth}
+      \scriptsize
+      \setlength{\arraycolsep}{2pt}
+      \[
+        \bar{A} = \begin{bmatrix} A_{c\bar{o}} & A_{12} & A_{13} & A_{14} \\ 0 & A_{co} & 0 & A_{24} \\ 0 & 0 & A_{\bar{c}\bar{o}} & A_{34} \\ 0 & 0 & 0 & A_{\bar{c}o} \end{bmatrix},\;
+        \bar{B} = \begin{bmatrix} B_{c\bar{o}} \\ B_{co} \\ 0 \\ 0 \end{bmatrix},\;
+        \bar{C}^T = \begin{bmatrix} 0 \\ C_{co}^T \\ 0 \\ C_{\bar{c}o}^T \end{bmatrix}
+      \]
+      \vspace{0.04cm}
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item Bottom rows of $\bar{B}$ are $0$, $A_{21}=0$, and $C_{c\bar{o}}=0$, $C_{\bar{c}\bar{o}}=0$, so $\bar{C}(sI-\bar{A})^{-1}\bar{B} + D$ cancels all non-$co$ modes:
+          \[
+            G(s) = C_{co}(sI - A_{co})^{-1}B_{co} + D
+          \]
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.74, transform shape]
+          \node (u) {\scriptsize $u$};
+          \node[smallblock, above right=0.35cm and 0.6cm of u, minimum width=1.1cm] (cno) {$C\bar{O}$};
+          \node[smallblock, below right=0.35cm and 0.6cm of u, draw=AccentBlue, minimum width=1.1cm] (co) {\color{AccentBlue}$CO$};
+          \node[smallblock, right=0.9cm of cno, minimum width=1.1cm] (ncno) {$\bar{C}\bar{O}$};
+          \node[smallblock, right=0.9cm of co, minimum width=1.1cm] (nco) {$\bar{C}O$};
+          \node[right=0.6cm of co, yshift=-0.9cm] (y) {\scriptsize $y$};
+
+          \draw[ctrl] (u) |- (cno.west);
+          \draw[ctrlblue] (u) |- (co.west);
+          \draw[ctrlblue] (co.south) |- (y);
+          \draw[ctrl] (nco.south) |- (y);
+          \draw[ctrl, dashed, InkMuted] (co.north) -- (cno.south);
+          \draw[ctrl, dashed, InkMuted] (nco.west) -- (co.east);
+        \end{tikzpicture}
+      \end{center}
+      \scriptsize
+      \textbf{Minimal Realization Theorem:} $(A,B,C)$ has smallest possible order $n$ $\iff$ it is both controllable and observable $\iff$ \emph{no pole-zero cancellation} occurs in $G(s)$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Physical Causes of Uncontrollability \& Pole-Zero Cancellation}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \footnotesize
+      \begin{enumerate}\setlength{\itemsep}{5pt}
+        \item \textbf{Physical Symmetry (Stefani 8.6.4):}
+          In a balanced bridge ($R_1 C_1 = R_2 C_2$), input $u$ drives both branches identically; the differential state $v_1 - v_2$ decays at $-1/RC$ unaffected by $u$.
+        \item \textbf{Pole-Zero Cancellation (Ogata Ex.\ 9-13):}
+          $G(s) = \frac{s+2.5}{(s+2.5)(s-1)}$ loses 1 DOF ($\operatorname{rank}\mathcal{C} = 1 < 2$); the canceled mode at $-2.5$ is hidden from $u$ or $y$.
+        \item \textbf{Modal Node Placement:}
+          An actuator or sensor placed on a vibration node cannot excite or observe that mode.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.88, transform shape]
+          \node (u) {\scriptsize $u(t)$};
+          \node[branch, right=0.5cm of u] (bu) {};
+          \node[smallblock, above right=0.45cm and 0.6cm of bu, minimum width=1.6cm] (b1) {$R_1, C_1$};
+          \node[smallblock, below right=0.45cm and 0.6cm of bu, minimum width=1.6cm] (b2) {$R_2, C_2$};
+          \node[sum, right=0.7cm of bu] (sum) {};
+          \node[right=0.45cm of sum] (y) {\scriptsize $y = v_1 - v_2$};
+
+          \draw[ctrl] (u) -- (bu);
+          \draw[ctrl] (bu) |- (b1.west);
+          \draw[ctrl] (bu) |- (b2.west);
+          \draw[ctrl] (b1.east) -| node[pos=0.85, right, font=\tiny]{$+$} node[above, pos=0.3, font=\tiny]{$v_1$} (sum.north);
+          \draw[ctrl] (b2.east) -| node[pos=0.85, right, font=\tiny]{$-$} node[below, pos=0.3, font=\tiny]{$v_2$} (sum.south);
+          \draw[ctrl] (sum) -- (y);
+        \end{tikzpicture}
+      \end{center}
+      \vspace{0.1cm}
+      \begin{takeaway}
+        \scriptsize
+        If $R_1 C_1 = R_2 C_2 = \tau$, then $\dot{v}_1 - \dot{v}_2 = -\frac{1}{\tau}(v_1 - v_2)$ is completely decoupled from $u(t)$!
+      \end{takeaway}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Worked Examples}
+
+\begin{frame}{Worked Example 1: Computing $e^{At}$ via Cayley-Hamilton (Ogata 9-5)}
+  Compute $\Phi(t) = e^{At}$ for $A = \begin{bmatrix} 0 & 1 \\ -2 & -3 \end{bmatrix}$:
+  \vspace{0.12cm}
   \footnotesize
-  \begin{itemize}\setlength{\itemsep}{4pt}
-    \item Check $\operatorname{rank}(\mathcal{C}) = 4$ (controllable by cart force $u$!).
-    \item \textbf{Sensor placement insight:} If only cart position $y = p$ is measured ($C=[1,0,0,0]$), $\operatorname{rank}(\mathcal{O}) = 4$ (observable!); if only pendulum angle $y = \theta$ is measured ($C=[0,0,1,0]$), $p$ and $\dot{p}$ are \textbf{unobservable}!
-  \end{itemize}
+  \begin{enumerate}\setlength{\itemsep}{4pt}
+    \item \textbf{Characteristic Polynomial:} $\det(\lambda I - A) = \lambda^2 + 3\lambda + 2 = (\lambda + 1)(\lambda + 2) = 0 \implies \lambda_1 = -1,\; \lambda_2 = -2$.
+    \item \textbf{Cayley-Hamilton Expansion ($n=2$):} $e^{At} = \alpha_0(t) I + \alpha_1(t) A$. Evaluating $e^{\lambda_i t} = \alpha_0(t) + \alpha_1(t)\lambda_i$:
+      \[
+        \begin{cases}
+          e^{-t} = \alpha_0(t) - \alpha_1(t) \\
+          e^{-2t} = \alpha_0(t) - 2\alpha_1(t)
+        \end{cases}
+        \implies \alpha_1(t) = e^{-t} - e^{-2t}, \quad \alpha_0(t) = 2e^{-t} - e^{-2t}
+      \]
+    \item \textbf{Assemble Matrix Exponential:}
+      \[
+        \Phi(t) = \alpha_0(t)\begin{bmatrix}1&0\\0&1\end{bmatrix} + \alpha_1(t)\begin{bmatrix}0&1\\-2&-3\end{bmatrix}
+        = \begin{bmatrix} 2e^{-t} - e^{-2t} & e^{-t} - e^{-2t} \\ -2e^{-t} + 2e^{-2t} & -e^{-t} + 2e^{-2t} \end{bmatrix}
+      \]
+  \end{enumerate}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Worked Example 2: Linearized Inverted Pendulum (Stefani Sec.\ 8.7)}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \footnotesize
+      Cart ($M$) + pendulum ($m,\ell$) linearized about upright $\theta = 0$ with $x = [p, \dot{p}, \theta, \dot{\theta}]^T$ and cart force $u$:
+      \[
+        A = \begin{bmatrix} 0 & 1 & 0 & 0 \\ 0 & 0 & -\frac{mg}{M} & 0 \\ 0 & 0 & 0 & 1 \\ 0 & 0 & \frac{(M+m)g}{M\ell} & 0 \end{bmatrix},\quad
+        B = \begin{bmatrix} 0 \\ \frac{1}{M} \\ 0 \\ -\frac{1}{M\ell} \end{bmatrix}
+      \]
+      \scriptsize
+      \begin{itemize}\setlength{\itemsep}{2.5pt}
+        \item \textbf{Open-Loop Poles:} $0,\; 0,\; \pm\sqrt{\frac{(M+m)g}{M\ell}}$ (unstable!).
+        \item \textbf{Controllability:} $\mathcal{C} = [B, AB, A^2B, A^3B]$ has $2\times 2$ subblocks with $\det = -\frac{g}{M^2\ell^2} \neq 0 \implies \operatorname{rank}(\mathcal{C}) = 4$.
+        \item \textbf{Sensor Placement:}
+          $y = p$ ($C=[1,0,0,0]$) gives $\operatorname{rank}(\mathcal{O}) = 4$ (observable!);
+          $y = \theta$ ($C=[0,0,1,0]$) makes $p,\dot{p}$ \textbf{unobservable} ($\operatorname{rank}\mathcal{O} = 2$).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.39\textwidth}
+      \vspace{0.15cm}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.86, transform shape]
+          \draw[BorderGray, line width=1pt] (-1.8,0) -- (1.8,0);
+          \draw[fill=SoftBg, draw=InkDark, line width=0.8pt, rounded corners=2pt] (-0.9,0.2) rectangle (0.9,0.95);
+          \node[font=\footnotesize] at (0,0.57) {$M$};
+          \draw[fill=white, draw=InkDark, line width=0.7pt] (-0.55,0.1) circle (0.1);
+          \draw[fill=white, draw=InkDark, line width=0.7pt] (0.55,0.1) circle (0.1);
+          \draw[ctrl] (-1.65,0.57) -- node[above, font=\scriptsize]{$u$} (-0.92,0.57);
+          \draw[dashed, InkMuted] (0,0.95) -- (0,2.85);
+          \draw[line width=1.4pt, AccentBlue] (0,0.95) -- (0.75,2.65);
+          \fill[AccentBlue] (0.75,2.65) circle (4.5pt) node[right=4pt, font=\scriptsize, InkDark]{$m$};
+          \draw[->, AccentTeal, thick] (0,2.0) arc[start angle=90, end angle=66, radius=1.05];
+          \node[font=\scriptsize, AccentTeal] at (0.28,2.22) {$\theta$};
+          \draw[->, InkDark] (0, -0.35) -- (0.95,-0.35) node[right, font=\scriptsize]{$p$};
+          \draw[InkMuted] (0,-0.25) -- (0,-0.45);
+        \end{tikzpicture}
+      \end{center}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \end{document}

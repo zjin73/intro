@@ -16,84 +16,196 @@
 
 %----------------------------------------------------------------------
 \begin{frame}{Outline}
-  \begin{enumerate}\setlength{\itemsep}{5pt}
-    \item \textbf{Sampled-Data Control Loop:} ADC, ZOH ($G_{\text{ZOH}}(s)$), DAC
-    \item \textbf{Digital Delays \& Aliasing:} ZOH/CPU/diff delays (Ellis Ch.\ 4) \& Nyquist sampling theorem
-    \item \textbf{The $z$-Transform:} definition, transform pairs table, properties \& Final Value Theorem
-    \item \textbf{$s \leftrightarrow z = e^{sT}$ Mapping:} stability region, constant-$\zeta$ spirals, constant-$\omega_n$ loci
-    \item \textbf{Discretization \& Discrete State Space:} ZOH, Tustin (prewarping), deadbeat control
+  \begin{enumerate}\setlength{\itemsep}{4pt}
+    \item \textbf{Sampled-Data Control \& Digital Delays:} ADC/DAC, ZOH ($G_{\text{ZOH}}(s)$) \& sample-rate rules (Ellis Ch.\ 4)
+    \item \textbf{Impulse Sampling \& Aliasing:} starred Laplace $E^*(s)$, Nyquist theorem \& anti-aliasing prefilters
+    \item \textbf{The $z$-Transform \& Pulse Transfer Functions:} pairs, theorems, inverse methods \& sampler placement
+    \item \textbf{$s \leftrightarrow z = e^{sT}$ Mapping \& Stability Tests:} geometry, Jury criterion \& bilinear $w$-plane Routh-Hurwitz
+    \item \textbf{Discretization \& Discrete State Space:} Euler, Tustin prewarping, ZOH, deadbeat control \& quantization
+    \item \textbf{Worked Examples:} ZOH equivalence of $G(s) = \frac{a}{s(s+a)}$ \& Tustin lead compensator
   \end{enumerate}
 \end{frame}
 
 %----------------------------------------------------------------------
-\section{Sampling, ZOH \& Delays}
+\section{Sampled-Data Loop, Delays \& Sampling Theorem}
 
-\begin{frame}{Sampled-Data Loop, Zero-Order Hold \& Digital Delays}
+\begin{frame}{Sampled-Data Control Loop \& Hardware Chain}
   \begin{center}
-    \begin{tikzpicture}[scale=0.84]
+    \begin{tikzpicture}[scale=0.80]
       \node (r) {\scriptsize $r[k]$};
-      \node[sum, right=0.45cm of r] (s) {};
-      \node[smallblock, right=0.45cm of s, draw=AccentBlue] (D) {\color{AccentBlue}$C(z)$};
-      \node[smallblock, right=0.55cm of D] (zoh) {ZOH\\$\frac{1-e^{-sT}}{s}$};
-      \node[smallblock, right=0.55cm of zoh] (G) {Plant $G(s)$};
+      \node[sum, right=0.4cm of r] (s) {};
+      \node[smallblock, right=0.4cm of s, draw=AccentBlue] (D) {\color{AccentBlue}$D(z)$};
+      \node[smallblock, right=0.5cm of D] (dac) {DAC + ZOH\\$\frac{1-e^{-sT}}{s}$};
+      \node[smallblock, right=0.5cm of dac] (G) {Plant $G(s)$};
       \node[branch, right=0.4cm of G] (by) {};
       \node[right=0.4cm of by] (y) {\scriptsize $y(t)$};
-      \node[smallblock, below=0.45cm of zoh] (adc) {ADC ($T$)};
+      \node[smallblock, below=0.32cm of G] (aaf) {Anti-Alias LPF};
+      \node[smallblock, below=0.32cm of D] (adc) {ADC ($T$)};
       \draw[ctrl] (r) -- (s);
-      \draw[ctrl] (s) -- (D);
-      \draw[ctrl] (D) -- node[above, font=\tiny]{$u[k]$} (zoh);
-      \draw[ctrl] (zoh) -- node[above, font=\tiny]{$u(t)$} (G);
+      \draw[ctrl] (s) -- node[above, font=\tiny]{$e[k]$} (D);
+      \draw[ctrl] (D) -- node[above, font=\tiny]{$u[k]$} (dac);
+      \draw[ctrl] (dac) -- node[above, font=\tiny]{$u_h(t)$} (G);
       \draw[ctrl] (G) -- (y);
-      \draw[ctrl] (by) |- (adc);
-      \draw[ctrl] (adc) -| node[pos=0.92, right, font=\tiny]{$-$} (s);
+      \draw[ctrl] (by) |- (aaf);
+      \draw[ctrl] (aaf) -- (adc);
+      \draw[ctrl] (adc) -| node[pos=0.92, right, font=\tiny]{$-$} node[below, pos=0.35, font=\tiny]{$y[k]$} (s);
     \end{tikzpicture}
   \end{center}
-  \begin{keybox}[ZOH Phase Lag \& Total Digital Delay (Ellis Ch.\ 4)]
-    \footnotesize
-    $G_{\text{ZOH}}(j\omega) = \dfrac{1 - e^{-j\omega T}}{j\omega} = T e^{-j\omega T/2} \dfrac{\sin(\omega T/2)}{\omega T/2} \implies \text{effective delay } \dfrac{T}{2}$ ($\text{lag} = 180^\circ f T$).\\[4pt]
-    \textbf{Total Motion Loop Delay:} ZOH ($0.5T$) $+$ CPU calculation ($0.1\text{--}0.9T$) $+$ velocity diff ($0.5T$).\\
-    Choose sample rate $f_s \ge 10\text{--}20 \times f_{BW}$ (moderate) to keep phase loss small!
+  \vspace{-0.15cm}
+  \begin{keybox}[ADC, DAC \& Zero-Order Hold (ZOH) Frequency Response (Ellis Sec.\ 5.6)]
+    \scriptsize
+    \begin{itemize}\setlength{\itemsep}{2pt}
+      \item \textbf{ADC / DAC Scaling:} $b$-bit converter over span $\Delta V$ has gain $K_{\text{ADC}} = \frac{2^b - 1}{\Delta V}$ (counts/V) or $K_{\text{DAC}} = \frac{\Delta V}{2^b - 1}$ (V/count); the DAC holds each command constant over $[kT, (k+1)T)$.
+      \item \textbf{ZOH Phase Lag:} $G_{\text{ZOH}}(s) = \frac{1 - e^{-sT}}{s}$. Normalized for unity DC gain:
+        $\dfrac{1}{T}G_{\text{ZOH}}(j\omega) = e^{-j\omega T/2}\,\dfrac{\sin(\omega T/2)}{\omega T/2} \implies \text{half-sample delay } \dfrac{T}{2}$ ($\text{lag} = 180^\circ f T$).
+    \end{itemize}
   \end{keybox}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Sampling Theorem, Aliasing \& Quantization}
-  \begin{itemize}\setlength{\itemsep}{7pt}
-    \item \textbf{Nyquist-Shannon Sampling Theorem:} Continuous signal $x(t)$ bandlimited to $f_{\max}$ can be uniquely reconstructed iff $f_s = \frac{1}{T} > 2 f_{\max}$ ($f_N = f_s/2$ is the Nyquist frequency).
-    \item \textbf{Aliasing:} Any component at frequency $f > f_s/2$ folds to $|f - k f_s|$ (e.g.\ $900\text{ Hz}$ sampled at $1\text{ kHz}$ appears at $100\text{ Hz}$). Requires an analog \textbf{anti-aliasing low-pass prefilter} before ADC.
-    \item \textbf{Quantization:} $b$-bit ADC / fixed-point math introduces step size $\Delta q$, acting as broadband noise and potentially causing steady-state \textbf{limit cycles}.
-  \end{itemize}
+\begin{frame}{Sources of Digital Phase Delay \& Sample-Rate Rules (Ellis Ch.\ 4)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Three Sources of Digital Delay]
+        \scriptsize
+        \setlength{\tabcolsep}{2.5pt}
+        \begin{tabular}{@{}lcc@{}}
+          \toprule
+          \textbf{Delay Source} & \textbf{General} & \textbf{Pos.-Motion} \\
+          \midrule
+          ZOH (Sample \& Hold) & $0.5\,T$ & $0.5\,T$ \\
+          Calculation delay $T_c$ & $0.1\text{--}0.9\,T$ & $0.1\text{--}0.9\,T$ \\
+          Vel.\ diff.\ $\Delta P / T$ & --- & $0.5\,T$ \\
+          \midrule
+          \textbf{Total Delay $T_d$} & $\mathbf{0.6\text{--}1.4\,T}$ & $\mathbf{1.1\text{--}1.9\,T}$ \\
+          \bottomrule
+        \end{tabular}
+        \vspace{4pt}
+        Phase loss at $f_{gc}$: $\Delta\text{PM} = -360^\circ f_{gc} T_d$.\\[2pt]
+        \textbf{Tip (Ellis 5.7):} Pre-compute \texttt{history} before reading $e[k]$ so $u[k] = K_0 e[k] + \text{history}$ cuts $T_c \ll T$.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Sample-Rate Selection (Ellis Table 4-2)]
+        \scriptsize
+        \setlength{\tabcolsep}{2.5pt}
+        \begin{tabular}{@{}lcc@{}}
+          \toprule
+          \textbf{Regime} & \textbf{General} & \textbf{Pos.-Motion} \\
+          \midrule
+          Aggressive & $f_{BW} \le f_s/6$ & $f_{BW} \le f_s/12$ \\
+          \emph{(settling)} & $(4\text{--}5\,T)$ & $(8\text{--}10\,T)$ \\
+          \textbf{Moderate} & $\bm{f_{BW} \le f_s/10}$ & $\bm{f_{BW} \le f_s/20}$ \\
+          \emph{(settling)} & $(6\text{--}8\,T)$ & $(15\text{--}20\,T)$ \\
+          Conservative & $f_{BW} < f_s/25$ & $f_{BW} < f_s/30$ \\
+          \bottomrule
+        \end{tabular}
+        \vspace{4pt}
+        Rule of thumb: choose $\bm{f_s \ge 10\text{--}20\,f_{BW}}$ so digital phase lag does not erode phase margin.
+      \end{keybox}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\section{$z$-Transform \& Stability Mapping}
+\begin{frame}{Impulse Sampling, Starred Laplace \& Sampling Theorem (Stefani 11.5–11.6)}
+  \footnotesize
+  Ideal sampler models sampling as an impulse train ($T = 2\pi/\omega_s$):
+  $e^*(t) = \sum_{k=0}^\infty e(kT)\delta(t-kT) \;\overset{\Lap}{\longleftrightarrow}\; E^*(s) = \sum_{k=0}^\infty e(kT)e^{-kTs}$.
+  \vspace{0.05cm}
+  \begin{keybox}[Starred Laplace Spectrum \& Nyquist-Shannon Sampling Theorem]
+    \scriptsize
+    \begin{itemize}\setlength{\itemsep}{2pt}
+      \item \textbf{Poisson Summation Identity:} Multiplying $e(t)$ by $\delta_T(t) = \frac{1}{T}\sum_{n=-\infty}^\infty e^{jn\omega_s t}$ creates shifted spectral copies (for $e(0^+)=0$):
+        $E^*(s) = \frac{1}{T}\sum_{n=-\infty}^{\infty} E(s + j n \omega_s)$ (every $\omega_s$ along $s=j\omega$).
+      \item \textbf{Sampling Theorem:} A signal bandlimited to $\omega_{\max}$ ($E(j\omega) = 0$ for $|\omega| \ge \omega_{\max}$) is uniquely reconstructed by an ideal low-pass filter iff $\bm{\omega_s > 2\omega_{\max}}$ ($f_s > 2 f_{\max}$).
+      \item \textbf{Nyquist Frequency:} $f_N = f_s/2$ ($\omega_N = \omega_s/2$) is the maximum unaliased frequency.
+    \end{itemize}
+  \end{keybox}
+\end{frame}
 
-\begin{frame}{The $z$-Transform: Definition, Table \& Theorems}
+%----------------------------------------------------------------------
+\begin{frame}{Aliasing Spectrum, Folding \& Anti-Aliasing Prefilter}
   \begin{columns}[T]
-    \begin{column}{0.49\textwidth}
+    \begin{column}{0.52\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.60]
+        % Top: No aliasing
+        \draw[->, InkDark] (-3.1,1.1) -- (3.2,1.1) node[right, font=\tiny]{$f$};
+        \draw[->, InkDark] (0,1.1) -- (0,2.05) node[above, font=\tiny]{$|E^*(j2\pi f)|$};
+        \fill[SoftBlueBg] (-0.6,1.1) -- (0,1.8) -- (0.6,1.1) -- cycle;
+        \draw[AccentBlue, thick] (-0.6,1.1) -- (0,1.8) -- (0.6,1.1);
+        \draw[AccentTeal, thick] (1.3,1.1) -- (1.9,1.8) -- (2.5,1.1);
+        \draw[AccentTeal, thick] (-2.5,1.1) -- (-1.9,1.8) -- (-1.3,1.1);
+        \node[below, font=\tiny] at (0,1.1) {$0$};
+        \node[below, font=\tiny] at (0.6,1.1) {$f_{\max}$};
+        \node[below, font=\tiny] at (1.9,1.1) {$f_s$};
+        \draw[dashed, InkMuted] (0.95,1.0) -- (0.95,1.95) node[above, font=\tiny]{$f_s/2$};
+        \node[font=\tiny\bfseries, AccentTeal] at (-1.9,1.95) {No Aliasing ($f_s > 2f_{\max}$)};
+        % Bottom: Aliasing overlap
+        \draw[->, InkDark] (-3.1,-0.35) -- (3.2,-0.35) node[right, font=\tiny]{$f$};
+        \draw[->, InkDark] (0,-0.35) -- (0,0.6) node[above, font=\tiny]{$|E^*(j2\pi f)|$};
+        \draw[AccentBlue, thick] (-1.15,-0.35) -- (0,0.35) -- (1.15,-0.35);
+        \draw[AccentRed, thick] (0.75,-0.35) -- (1.9,0.35) -- (3.05,-0.35);
+        \draw[AccentRed, thick] (-3.05,-0.35) -- (-1.9,0.35) -- (-0.75,-0.35);
+        \fill[AccentRed!25] (0.75,-0.35) -- (0.95,-0.23) -- (1.15,-0.35) -- cycle;
+        \fill[AccentRed!25] (-1.15,-0.35) -- (-0.95,-0.23) -- (-0.75,-0.35) -- cycle;
+        \node[below, font=\tiny] at (0,-0.35) {$0$};
+        \node[below, font=\tiny] at (1.9,-0.35) {$f_s$};
+        \draw[dashed, InkMuted] (0.95,-0.45) -- (0.95,0.5) node[above, font=\tiny]{$f_s/2$};
+        \node[font=\tiny\bfseries, AccentRed] at (-1.9,0.5) {Aliasing Overlap ($f_s < 2f_{\max}$)};
+      \end{tikzpicture}\par}
+      \vspace{0.02cm}
       \scriptsize
-      \setlength{\tabcolsep}{2.5pt}
+      \textbf{Folding Rule:} $f > f_s/2$ folds to $|f - k f_s|$ (e.g.\ $900\text{ Hz}$ at $f_s = 1\text{ kHz} \to 100\text{ Hz}$; $2\text{ MHz}$ switching noise $\to$ DC).
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{keybox}[Preventing Aliasing (Ellis Sec.\ 5.3)]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Irreversible After Sampling:} Software cannot tell an aliased tone from a true signal.
+          \item \textbf{Analog Prefilter:} Put an LPF \emph{before} the ADC to cut $f > f_s/2$ (adds phase lag inside loop).
+          \item \textbf{Oversampling:} Sample fast ($10\text{ kHz}$), apply digital LPF, then downsample to $1\text{ kHz}$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{The $z$-Transform \& Pulse Transfer Functions}
+
+\begin{frame}{The $z$-Transform: Definition, Pairs Table \& Core Theorems}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \scriptsize
+      \setlength{\tabcolsep}{2pt}
+      \renewcommand{\arraystretch}{1.0}
       \begin{tabular}{@{}lll@{}}
         \toprule
         $x[k]$ ($k \ge 0$) & $X(z) = \sum_{k=0}^\infty x[k]z^{-k}$ & ROC \\
         \midrule
         $\delta[k]$ & $1$ & all $z$ \\
-        $1$ (step) & $\dfrac{z}{z-1}$ & $|z|>1$ \\
-        $k$ (ramp) & $\dfrac{z}{(z-1)^2}$ & $|z|>1$ \\
-        $a^k$ & $\dfrac{z}{z-a}$ & $|z|>|a|$ \\
-        $e^{-akT}$ & $\dfrac{z}{z - e^{-aT}}$ & $|z|>e^{-aT}$ \\
-        $\sin(\omega kT)$ & $\dfrac{z\sin\omega T}{z^2 - 2z\cos\omega T + 1}$ & $|z|>1$ \\
+        $1$ (step) & $z/(z-1)$ & $|z|>1$ \\
+        $k$ (ramp) & $z/(z-1)^2$ & $|z|>1$ \\
+        $a^k$ & $z/(z-a)$ & $|z|>|a|$ \\
+        $k\,a^k$ & $az/(z-a)^2$ & $|z|>|a|$ \\
+        $e^{-akT}$ & $z/(z - e^{-aT})$ & $|z|>e^{-aT}$ \\
+        $\sin(\omega kT)$ & $\frac{z\sin\omega T}{z^2 - 2z\cos\omega T + 1}$ & $|z|>1$ \\[2pt]
+        $\cos(\omega kT)$ & $\frac{z(z - \cos\omega T)}{z^2 - 2z\cos\omega T + 1}$ & $|z|>1$ \\
         \bottomrule
       \end{tabular}
     \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[Core $z$-Properties (Stefani Ch.\ 11)]
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[Core $z$-Properties (Stefani 11.4.2)]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{4pt}
-          \item \textbf{Delay ($z^{-1}$):} $\Ztr\{x[k-1]\} = z^{-1}X(z) + x[-1]$.
-          \item \textbf{Advance:} $\Ztr\{x[k+1]\} = zX(z) - zx[0]$.
-          \item \textbf{IVT:} $x[0] = \lim_{z \to \infty} X(z)$.
-          \item \textbf{FVT:} $\lim_{k\to\infty} x[k] = \lim_{z\to 1} (1 - z^{-1})X(z)$ (if all poles of $(z-1)X(z)$ satisfy $|z_i|<1$).
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Linearity:} $\Ztr\{a x_1 + b x_2\} = a X_1(z) + b X_2(z)$.
+          \item \textbf{Delay / Advance:} $\Ztr\{x[k-1]\} = z^{-1}X(z)+x[-1]$;\\
+            $\Ztr\{x[k+1]\} = zX(z) - zx[0]$.
+          \item \textbf{IVT / FVT:} $x[0] = \lim_{z \to \infty} X(z)$;\\
+            $x[\infty] = \lim_{z\to 1} (1 - z^{-1})X(z)$ (poles in $|z|<1$).
+          \item \textbf{Convolution:} $y[k] = (g * u)[k] \iff Y(z) = G(z)U(z)$.
         \end{itemize}
       \end{keybox}
     \end{column}
@@ -101,35 +213,125 @@
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{$s \leftrightarrow z = e^{sT}$ Mapping \& Stability}
+\begin{frame}{Inverse $z$-Transform: Three Standard Methods (Stefani 11.4.3)}
+  Recovering $x[k]$ from a rational transform $X(z) = \frac{N(z)}{D(z)}$ ($k \ge 0$):
+  \vspace{0.05cm}
+  \footnotesize
+  \begin{enumerate}\setlength{\itemsep}{4pt}
+    \item \textbf{Power Series / Long Division:} Expand $X(z)$ in powers of $z^{-1}$ by polynomial division:
+      {\footnotesize\[
+        X(z) = x[0] + x[1]z^{-1} + x[2]z^{-2} + \dots
+      \]}
+      \emph{Pros/Cons:} Instant first few samples for software checks; gives no closed-form expression.
+    \item \textbf{Partial-Fraction Expansion (PFE) of $X(z)/z$:} Expand $\frac{X(z)}{z}$ (so factors match $\frac{z}{z-p_i}$!):
+      {\footnotesize\[
+        \frac{X(z)}{z} = \frac{c_0}{z} + \sum_{i} \frac{c_i}{z - p_i} \implies X(z) = c_0 + \sum_{i} c_i\frac{z}{z - p_i} \implies x[k] = c_0\delta[k] + \sum_i c_i p_i^k
+      \]}
+    \item \textbf{Residue Theorem (Contour Integral):} Useful for repeated poles or high-order terms:
+      {\footnotesize\[
+        x[k] = \frac{1}{2\pi j}\oint_{\Gamma} X(z)\,z^{k-1}\,dz = \sum_{\text{poles } z_i} \operatorname{Res}_{z=z_i}\!\big[X(z)\,z^{k-1}\big]
+      \]}
+  \end{enumerate}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Pulse Transfer Functions \& Sampler Placement Subtlety (Stefani 11.7, 11.9)}
+  \begin{keybox}[Zero-Order Hold Plant Equivalence]
+    \footnotesize
+    Since $G_{\text{ZOH}}(s) = \frac{1 - e^{-sT}}{s}$ and $e^{-sT} \leftrightarrow z^{-1}$, the ZOH-plus-plant pulse transfer function is:
+    {\footnotesize\[
+      G_{\text{ZOH}}(z) = \Ztr\!\left\{\frac{1 - e^{-sT}}{s} G(s)\right\} = (1 - z^{-1})\,\Ztr\!\left\{\frac{G(s)}{s}\right\}
+    \]}
+  \end{keybox}
+  \vspace{0.05cm}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      {\centering
-      \begin{tikzpicture}[scale=0.9]
-        \fill[SoftBlueBg] (-2.0,-1.0) rectangle (0,1.0);
-        \draw[->, InkDark] (-2.1,0) -- (0.7,0) node[right, font=\tiny]{$\sigma$};
-        \draw[->, InkDark] (0,-1.1) -- (0,1.1) node[above, font=\tiny]{$j\omega$};
-        \node[font=\tiny, AccentBlue] at (-1.0,0.65) {LHP};
-        \draw[ctrlblue] (1.0,0) -- node[above, font=\tiny]{$z=e^{sT}$} (2.1,0);
-        \fill[SoftBlueBg] (3.4,0) circle (0.85);
-        \draw[AccentBlue, thick] (3.4,0) circle (0.85);
-        \draw[->, InkDark] (2.3,0) -- (4.6,0) node[right, font=\tiny]{Re};
-        \draw[->, InkDark] (3.4,-1.1) -- (3.4,1.1) node[above, font=\tiny]{Im};
-        \node[font=\tiny, AccentBlue] at (3.4,0.35) {$|z|<1$};
-      \end{tikzpicture}\par}
-      \vspace{0.1cm}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.80]
+          \node (u) {\scriptsize $u^*$};
+          \node[smallblock, right=0.35cm of u] (g1) {$G_1(s)$};
+          \node[smallblock, right=0.4cm of g1] (g2) {$G_2(s)$};
+          \node[right=0.45cm of g2] (y) {\scriptsize $y^*$};
+          \draw[ctrl] (u) -- (g1);
+          \draw[ctrl] (g1) -- (g2);
+          \draw[ctrl] (g2) -- (y);
+          \draw[InkDark, thick] ($(g2.east)+(0.22,0.18)$) -- ($(g2.east)+(0.05,0)$);
+        \end{tikzpicture}
+      \end{center}
       \scriptsize
-      $z = e^{\sigma T} e^{j\omega T} \implies |z| = e^{\sigma T},\;\angle z = \omega T$.
+      \textbf{Case A (No sampler between $G_1$ and $G_2$):}\\
+      $Y(z) = \overline{G_1 G_2}(z)\,U(z)$, where $\overline{G_1 G_2}(z) = \Ztr\{G_1(s)G_2(s)\}$.
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Mapping Geometry \& Stability]
+      \begin{center}
+        \begin{tikzpicture}[scale=0.80]
+          \node (u) {\scriptsize $u^*$};
+          \node[smallblock, right=0.3cm of u] (g1) {$G_1(s)$};
+          \node[smallblock, right=0.55cm of g1] (g2) {$G_2(s)$};
+          \node[right=0.45cm of g2] (y) {\scriptsize $y^*$};
+          \draw[ctrl] (u) -- (g1);
+          \draw[ctrl] (g1) -- (g2);
+          \draw[ctrl] (g2) -- (y);
+          \draw[AccentRed, thick] ($(g1.east)+(0.32,0.18)$) -- ($(g1.east)+(0.15,0)$);
+          \draw[InkDark, thick] ($(g2.east)+(0.22,0.18)$) -- ($(g2.east)+(0.05,0)$);
+        \end{tikzpicture}
+      \end{center}
+      \scriptsize
+      \textbf{Case B (Sampler between $G_1$ and $G_2$):}\\
+      $Y(z) = G_1(z)G_2(z)\,U(z)$.\; \textcolor{AccentRed}{\textbf{Crucial:}} $\overline{G_1 G_2}(z) \neq G_1(z)G_2(z)$!
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{$s \leftrightarrow z$ Mapping \& Stability Tests}
+
+\begin{frame}{$s \leftrightarrow z = e^{sT}$ Mapping \& Geometry}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.53]
+        % s-plane
+        \fill[SoftBlueBg] (-2.1,-1.0) rectangle (0,1.0);
+        \draw[->, InkDark] (-2.2,0) -- (0.6,0) node[right, font=\tiny]{$\sigma$};
+        \draw[->, InkDark] (0,-1.1) -- (0,1.1) node[above, font=\tiny]{$j\omega$};
+        \draw[dashed, AccentTeal, thick] (-2.1,0.85) -- (0,0.85) node[right, font=\tiny]{$\frac{\omega_s}{2}$};
+        \draw[dashed, AccentTeal, thick] (-2.1,-0.85) -- (0,-0.85) node[right, font=\tiny]{$-\frac{\omega_s}{2}$};
+        \draw[AccentAmber, thick] (0,0) -- (-1.3,0.85);
+        \draw[AccentAmber, thick] (0,0) -- (-1.3,-0.85);
+        \draw[AccentRed, thick] (0,0.65) arc[start angle=90, end angle=270, radius=0.65];
+        \node[font=\tiny, AccentBlue] at (-1.55,0.4) {LHP};
+        % Arrow
+        \draw[ctrlblue] (0.75,0) -- node[above, font=\tiny]{$z=e^{sT}$} (1.85,0);
+        % z-plane
+        \fill[SoftBlueBg] (3.25,0) circle (0.85);
+        \draw[AccentBlue, thick] (3.25,0) circle (0.85);
+        \draw[->, InkDark] (2.1,0) -- (4.5,0) node[right, font=\tiny]{$\re(z)$};
+        \draw[->, InkDark] (3.25,-1.05) -- (3.25,1.1) node[above, font=\tiny]{$\im(z)$};
+        % Constant zeta spiral
+        \draw[AccentAmber, thick, domain=0:3.14, samples=40, smooth]
+          plot ({3.25 + 0.85*exp(-0.35*\x)*cos(deg(\x))}, {0.85*exp(-0.35*\x)*sin(deg(\x))});
+        % Constant wn arc
+        \draw[AccentRed, thick, domain=-1.2:1.2, samples=30, smooth]
+          plot ({3.25 + 0.85*exp(-0.55*cos(deg(\x)))*cos(deg(0.8*sin(deg(\x))))},
+                {0.85*exp(-0.55*cos(deg(\x)))*sin(deg(0.8*sin(deg(\x))))});
+        \node[font=\tiny, AccentBlue] at (3.25,0.25) {$|z|<1$};
+        \node[font=\tiny, AccentAmber] at (2.8,0.62) {$\zeta$};
+        \node[font=\tiny, AccentRed] at (3.88,0.45) {$\omega_n$};
+      \end{tikzpicture}\par}
+      \vspace{0.02cm}
+      \scriptsize
+      $z = e^{\sigma T}e^{j\omega T} \implies |z| = e^{\sigma T},\;\angle z = \omega T$ (primary strip $|\omega| \le \frac{\omega_s}{2}$).
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[$s$-to-$z$ Geometric Loci]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{3pt}
-          \item \textbf{Stable LHP ($\sigma < 0$)} $\iff$ inside unit circle ($|z| < 1$).
-          \item \textbf{Constant $\sigma$} $\to$ circle $|z| = e^{\sigma T}$.
-          \item \textbf{Constant $\omega$} $\to$ radial ray $\angle z = \omega T$.
-          \item \textbf{Constant $\zeta$} ($s = -\zeta\omega_n + j\omega_n\sqrt{1-\zeta^2}$) $\to$ logarithmic spiral inside $|z|<1$.
-          \item \textbf{Stability Test:} Jury criterion or bilinear $w = \frac{2}{T}\frac{z-1}{z+1}$ + Routh-Hurwitz!
+        \begin{itemize}\setlength{\itemsep}{0pt}
+          \item \textbf{Stability:} LHP ($\sigma < 0$) $\iff |z| < 1$; $j\omega$-axis $\to |z|=1$.
+          \item \textbf{Constant $\sigma$ (settling):} Circle $|z| = e^{\sigma T}$.
+          \item \textbf{Constant $\omega$ (freq.):} Radial ray $\angle z = \omega T$.
+          \item \textbf{Constant $\zeta$:} Log spiral $|z| = e^{-\frac{\zeta}{\sqrt{1-\zeta^2}}\angle z}$ ($1 \to 0$).
+          \item \textbf{Constant $\omega_n$:} Heart-shaped closed curve.
         \end{itemize}
       \end{keybox}
     \end{column}
@@ -137,44 +339,174 @@
 \end{frame}
 
 %----------------------------------------------------------------------
-\section{Discretization \& Discrete State Space}
-
-\begin{frame}{Discretization Methods (Stefani Ch.\ 11, Ellis Ch.\ 5)}
-  \footnotesize
-  \begin{enumerate}\setlength{\itemsep}{6pt}
-    \item \textbf{Step-Invariant (ZOH Equivalent):} Exact match to step response at sample instants:
-      \[
-        G_{\text{ZOH}}(z) = (1 - z^{-1})\,\Ztr\!\left\{\Lap^{-1}\!\left[\frac{G(s)}{s}\right]_{t=kT}\right\}
-      \]
-    \item \textbf{Bilinear (Tustin) Transformation:} Maps LHP $\leftrightarrow |z|<1$ exactly without aliasing:
-      \[
-        s \approx \frac{2}{T}\frac{z - 1}{z + 1} \qquad
-        \text{(with prewarping at $\omega_0$: } s \leftarrow \frac{\omega_0}{\tan(\omega_0 T / 2)}\frac{z-1}{z+1}\text{)}
-      \]
-    \item \textbf{Discrete State Space:} Sampling $\dot{x} = Ax + Bu$ with ZOH input $u(t) = u[k]$ on $[kT, (k+1)T)$ gives:
-      \[
-        x[k+1] = \Phi x[k] + \Gamma u[k], \qquad \Phi = e^{AT}, \qquad \Gamma = \int_0^T e^{A\tau}B\,d\tau
-      \]
-      Placing all eigenvalues of $\Phi - \Gamma K$ at $z = 0$ yields \textbf{deadbeat control} ($\Phi_{\text{cl}}^n = 0$, settling in $\le n$ steps!).
-  \end{enumerate}
+\begin{frame}{Discrete Stability I: Jury Stability Criterion (Stefani 11.7.4)}
+  For characteristic polynomial $P(z) = a_n z^n + a_{n-1} z^{n-1} + \dots + a_1 z + a_0 = 0$ ($a_n > 0$):
+  \vspace{0.05cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[1.\ Necessary Coefficient Conditions]
+        \scriptsize
+        All roots lie inside $|z| < 1$ requires:
+        \begin{enumerate}\setlength{\itemsep}{2pt}
+          \item $P(1) > 0$
+          \item $(-1)^n P(-1) > 0$
+          \item $|a_0| < a_n$
+        \end{enumerate}
+        \vspace{2pt}
+        \emph{For $n=2$ ($z^2 + a_1 z + a_0$):} these 3 conditions are \textbf{both necessary and sufficient}! ($|a_0|<1,\; 1+a_1+a_0>0,\; 1-a_1+a_0>0$).
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[2.\ Jury Array ($n \ge 3$, $2n-3$ rows)]
+        \scriptsize
+        Build rows by pairing forward \& reversed rows:
+        {\scriptsize\[
+          \begin{array}{c|cccc}
+            \text{Row } 1 & a_0 & a_1 & \cdots & a_n \\
+            \text{Row } 2 & a_n & a_{n-1} & \cdots & a_0 \\
+            \hline
+            \text{Row } 3 & b_0 & b_1 & \cdots & b_{n-1} \\
+            \text{Row } 4 & b_{n-1} & b_{n-2} & \cdots & b_0
+          \end{array}
+        \]}
+        where $b_k = \det\!\begin{bmatrix} a_0 & a_{n-k} \\ a_n & a_k \end{bmatrix}$. Stop at 3-entry row $(c_0, c_1, c_2)$.\\[2pt]
+        \textbf{Sufficiency:} $|b_0| > |b_{n-1}|,\; |c_0| > |c_{n-2}|,\dots$ in every odd row!
+      \end{keybox}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Worked Example: Tustin Discretization of a Lead Compensator}
-  Discretize $C(s) = 4\,\dfrac{s + 2}{s + 10}$ with $T = 0.02\text{ s}$ using Tustin ($s = \frac{2}{T}\frac{z-1}{z+1} = 100\frac{z-1}{z+1}$):
-  \vspace{0.15cm}
-  \footnotesize
-  \begin{enumerate}\setlength{\itemsep}{5pt}
-    \item Substitute $s = 100\dfrac{z-1}{z+1}$:
-      \[
-        C(z) = 4\,\frac{100(z-1) + 2(z+1)}{100(z-1) + 10(z+1)} = 4\,\frac{102z - 98}{110z - 90} = \frac{3.709 - 3.564 z^{-1}}{1 - 0.818 z^{-1}}
-      \]
-    \item Verify DC gain ($z=1$): $C(1) = \dfrac{4 \cdot 4}{20} = 0.8 = C(0)$, and pole $z_p = 0.818 \in (-1, 1)$ (stable!).
-    \item Difference equation for implementation:
-      \[
-        u[k] = 0.818\,u[k-1] + 3.709\,e[k] - 3.564\,e[k-1]
-      \]
-  \end{enumerate}
+\begin{frame}{Discrete Stability II: Bilinear $w$-Plane \& Routh-Hurwitz}
+  To reuse continuous-time Routh-Hurwitz directly, map the unit disk $|z| < 1$ onto the open LHP $\re(w) < 0$:
+  {\small\[
+    z = \frac{1 + w}{1 - w} \qquad \Longleftrightarrow \qquad w = \frac{z - 1}{z + 1}
+  \]}
+  \vspace{-0.2cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Mapping Verification]
+        \scriptsize
+        Let $w = u + jv$. Then:
+        {\scriptsize\[
+          |z|^2 = \frac{(1+u)^2 + v^2}{(1-u)^2 + v^2} < 1 \iff u = \re(w) < 0
+        \]}
+        Substitute $z = \frac{1+w}{1-w}$ into $P(z)=0$, clear $(1-w)^n$, and apply the standard \textbf{Routh-Hurwitz array} to $Q(w) = 0$!
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Quick Example ($P(z) = z^2 - 1.2z + 0.5$)]
+        \scriptsize
+        \textbf{Jury check ($n=2$):} $P(1)=0.3>0$, $P(-1)=2.7>0$, $|0.5|<1$ $\implies$ \textbf{stable}.\\[3pt]
+        \textbf{$w$-plane check:} $(1+w)^2 - 1.2(1+w)(1-w) + 0.5(1-w)^2 = 0 \implies 2.7w^2 + 1.0w + 0.3 = 0$.\\
+        All coefficients $>0 \implies$ LHP roots $\implies$ \textbf{stable}!
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Discretization, State Space \& Quantization}
+
+\begin{frame}{Discretization Methods \& Frequency Prewarping (Ellis Ch.\ 5 \& App.\ D)}
+  Mapping a continuous controller $C(s)$ to $C(z)$ at sample period $T$:
+  \vspace{0.02cm}
+  \begin{center}
+    \scriptsize
+    \begin{tabular}{@{}lll@{}}
+      \toprule
+      \textbf{Method} & \textbf{Mapping / Rule} & \textbf{Key Property} \\
+      \midrule
+      Forward Euler & $s \leftarrow \dfrac{z - 1}{T}$ & Simple; can map stable LHP pole outside $|z|=1$! \\
+      Backward Euler & $s \leftarrow \dfrac{z - 1}{Tz}$ & Maps LHP inside circle $|z-\frac{1}{2}|<\frac{1}{2}$ (always stable) \\
+      Tustin (Bilinear) & $s \leftarrow \dfrac{2}{T}\dfrac{z - 1}{z + 1}$ & Maps LHP $\leftrightarrow |z|<1$ exactly; frequency warping \\
+      \textbf{Tustin + Prewarp} & $s \leftarrow \dfrac{\omega_0}{\tan(\omega_0 T/2)}\dfrac{z-1}{z+1}$ & \textbf{Exact gain \& phase at $\omega_0$} (for notch filters!) \\
+      Pole-Zero Matching & $z_i = e^{s_i T}$, zeros at $z=-1$ & Preserves DC gain \& relative degree \\
+      Step-Invariant (ZOH) & $C(z) = (1-z^{-1})\Ztr\{C(s)/s\}$ & Exact match to continuous step response at $t=kT$ \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \vspace{0.02cm}
+  \begin{takeaway}
+    \textbf{Inverse Trapezoidal Differentiation (Ellis 5.6.2):} $D(z) = \frac{1+\alpha}{T}\frac{z-1}{z+\alpha}$ ($0 \le \alpha < 1$) recovers $\alpha\times 100\%$ of the $T/2$ simple-difference phase lag, trading off higher high-frequency noise gain.
+  \end{takeaway}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Discrete-Time State Space \& Deadbeat Control (Stefani 11.8, 11.10)}
+  Sampling $\dot{x} = Ax + Bu,\; y = Cx$ with ZOH input $u(t) = u[k]$ on $[kT,(k+1)T)$ gives $x[k+1] = \Phi x[k] + \Gamma u[k]$:
+  {\footnotesize\[
+    \Phi = e^{AT}, \qquad \Gamma = \int_0^T e^{A\tau}\,d\tau\,B, \qquad G(z) = C(zI - \Phi)^{-1}\Gamma
+  \]}
+  \vspace{-0.2cm}
+  \begin{keybox}[Stability, Controllability/Observability \& Deadbeat Control]
+    \scriptsize
+    \begin{itemize}\setlength{\itemsep}{2pt}
+      \item \textbf{Asymptotic Stability:} All eigenvalues of $\Phi$ satisfy $|\lambda_i(\Phi)| < 1$.
+      \item \textbf{Controllability / Observability:} $\operatorname{rank}[\Gamma \;\; \Phi\Gamma \;\; \dots \;\; \Phi^{n-1}\Gamma] = n$ and $\operatorname{rank}[C^T \;\; (C\Phi)^T \;\; \dots \;\; (C\Phi^{n-1})^T]^T = n$.
+      \item \textbf{Deadbeat Control ($u[k] = -Kx[k]$):} Place all closed-loop poles at $z=0$: $\det(zI - \Phi + \Gamma K) = z^n$. By Cayley-Hamilton, $(\Phi - \Gamma K)^n = 0 \implies$ \textbf{exact zero error in $\le n$ steps} (large $u[k]$ if $T$ is small!).
+    \end{itemize}
+  \end{keybox}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Quantization, Fixed-Point Effects, Limit Cycles \& Dither (Ellis 5.8–5.9)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Quantization \& Fixed-Point Scaling]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{ADC/DAC Step $\Delta q$:} $b$-bit word gives $\Delta q = \text{span}/2^b$, modeled as additive noise ($\sigma^2 = \Delta q^2 / 12$).
+          \item \textbf{Fixed-Point Math:} Scale fractional gains to 16/32-bit integers, divide by $2^m$ via bit-shifts; guard against \textbf{overflow} \& \textbf{overrun}.
+          \item \textbf{Truncation vs.\ Rounding:} Truncation induces DC bias; rounding cuts offset in half.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Limit Cycles \& High-Frequency Dither]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Deadband Limit Cycles:} Rounding inside IIR recursive loops traps states in low-freq oscillations $\gg \Delta q$.
+          \item \textbf{Three Remedies:} Higher sensor/word resolution (or float CPU), deadband, or \textbf{dither}.
+          \item \textbf{Dither:} Add $\pm \tfrac{1}{2}\Delta q$ alternating high-freq signal before quantization; breaks lockup while the plant LPF filters it out!
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Worked Examples}
+
+\begin{frame}{Worked Examples: ZOH Equivalence \& Tustin Lead Compensator}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[1.\ Exact ZOH of $G(s) = \frac{a}{s(s+a)}$]
+        \scriptsize
+        Expand $\frac{G(s)}{s} = \frac{a}{s^2(s+a)} = \frac{1}{s^2} - \frac{1}{as} + \frac{1/a}{s+a}$.\\[2pt]
+        Sample at $t = kT$: $g_1[k] = kT - \frac{1}{a} + \frac{1}{a}e^{-akT}$.\\[2pt]
+        Multiply $\Ztr\{g_1[k]\}$ by $(1 - z^{-1})$:
+        {\scriptsize\[
+          G_{\text{ZOH}}(z) = \frac{\alpha\,z + \beta}{a(z-1)(z - e^{-aT})}
+        \]}
+        where $\alpha = aT - 1 + e^{-aT}$, $\beta = 1 - e^{-aT} - aTe^{-aT}$. Notice the extra \textbf{sampling zero}!
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[2.\ Tustin Lead $C(s) = 4\frac{s+2}{s+10}$, $T = 0.02\text{ s}$]
+        \scriptsize
+        Substitute $s = \frac{2}{T}\frac{z-1}{z+1} = 100\frac{z-1}{z+1}$:
+        {\scriptsize\[
+          \begin{aligned}
+            C(z) &= 4\,\frac{100(z-1)+2(z+1)}{100(z-1)+10(z+1)} \\
+                 &= \frac{3.709 - 3.564z^{-1}}{1 - 0.818z^{-1}}
+          \end{aligned}
+        \]}
+        DC gain ($z=1$): $\frac{3.709-3.564}{1-0.818} = 0.80 = C(0)$; pole $z_p = 0.818 \in (-1,1)$.\\[2pt]
+        \textbf{Algorithm:} $u[k] = 0.818\,u[k-1] + 3.709\,e[k] - 3.564\,e[k-1]$.
+      \end{keybox}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \end{document}

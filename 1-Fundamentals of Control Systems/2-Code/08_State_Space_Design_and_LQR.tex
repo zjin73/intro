@@ -3,7 +3,7 @@
 
 \renewcommand{\lecturetopic}{State-Space Design \& LQR}
 
-\title{Pole Placement, State Observers \& Optimal LQR}
+\title{Pole Placement, Observers, LQR \& Robust Control}
 \author{Zhiheng Jin}
 \date{}
 
@@ -16,58 +16,105 @@
 
 %----------------------------------------------------------------------
 \begin{frame}{Outline}
-  \begin{enumerate}\setlength{\itemsep}{5pt}
-    \item \textbf{Pole Placement:} controllability condition, $T=MW$ method \& Ackermann's formula
-    \item \textbf{Reference Tracking \& Integral Servo:} DC pre-gain $N_r$ vs.\ augmented Type-1 integrator
-    \item \textbf{Luenberger State Observers:} full-order \& reduced-order equations, Ellis phase-lag view
-    \item \textbf{The Separation Principle:} exact block-matrix eigenvalue proof
-    \item \textbf{Linear Quadratic Regulator (LQR):} Riccati derivation, guaranteed margins \& worked example
+  \begin{enumerate}\setlength{\itemsep}{4pt}
+    \item \textbf{State-Feedback Pole Placement:} controllability, stabilizability \& 3 gain methods
+    \item \textbf{Reference Tracking \& Integral Servo:} prefilter $N_r$ vs.\ Type-1 augmented servo
+    \item \textbf{Luenberger Observers:} full-order, reduced-order, Separation Principle \& Ellis view
+    \item \textbf{Linear Quadratic Regulator (LQR):} Riccati equation, guaranteed margins \& Chang-Letov
+    \item \textbf{Kalman Filter, LQG/LTR \& $H_\infty$ Control:} Doyle's critique, Small Gain, $S$ \& $T$
+    \item \textbf{Worked Examples:} Ackermann observer-controller \& double-integrator LQR
   \end{enumerate}
 \end{frame}
 
 %----------------------------------------------------------------------
 \section{Pole Placement \& Servo Tracking}
 
-\begin{frame}{Pole Placement \& Ackermann's Formula (Ogata Sec.\ 10-2)}
-  For $\dot{x} = Ax + Bu$ with linear state feedback $u = -Kx$, closed-loop dynamics are $\dot{x} = (A - BK)x$.
-  \vspace{0.15cm}
-  \begin{keybox}[Pole-Placement Theorem \& Three Computation Methods]
+\begin{frame}{State-Feedback Pole Placement \& Stabilizability (Ogata 10-2)}
+  For $\dot{x} = Ax + Bu$ under full-state feedback $u = -Kx$, the closed-loop system is $\dot{x} = (A - BK)x$.
+  \vspace{0.12cm}
+  \begin{keybox}[Pole-Placement Theorem \& Proof Idea]
     \footnotesize
-    All $n$ closed-loop eigenvalues can be placed arbitrarily $\iff (A, B)$ is \textbf{completely controllable}. Let desired characteristic polynomial be $\phi(s) = s^n + \alpha_1 s^{n-1} + \dots + \alpha_n$:
-    \begin{enumerate}\setlength{\itemsep}{3pt}
-      \item \textbf{Direct Substitution ($n \le 3$):} Equate $\det(sI - A + BK) = \phi(s)$ coefficient-by-coefficient.
-      \item \textbf{Canonical Transform ($T = \mathcal{C}W$):} $K = [\alpha_n - a_n \;\;\cdots\;\; \alpha_1 - a_1]\,T^{-1}$.
-      \item \textbf{Ackermann's Formula (derived via Cayley-Hamilton $\phi(A-BK)=0$):}
-        \[
-          K = \begin{bmatrix} 0 & \cdots & 0 & 1 \end{bmatrix} \mathcal{C}^{-1} \phi(A)
-        \]
-    \end{enumerate}
+    All $n$ closed-loop eigenvalues $\sigma(A - BK)$ can be placed arbitrarily (in conjugate pairs) $\iff (A, B)$ is \textbf{completely controllable}.\\[3pt]
+    \emph{Why?} If $\operatorname{rank}(\mathcal{C}) = q < n$, Kalman controllable decomposition gives
+    \[
+      \det(sI - \bar{A} + \bar{B}\bar{K}) = \det(sI_q - A_{11} + B_{11}k_1)\cdot\det(sI_{n-q} - A_{22})
+    \]
+    so the $(n-q)$ uncontrollable eigenvalues of $A_{22}$ are completely invariant to $K$!
   \end{keybox}
+  \vspace{0.1cm}
+  \footnotesize
+  \textbf{Stabilizability (Stefani 9.2.1):} A partially controllable system is \emph{stabilizable} if all uncontrollable modes ($\sigma(A_{22})$) already satisfy $\re(\lambda_i) < 0$.
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Tracking Control: Prefilter vs.\ Integral Servo (Ogata Sec.\ 10-4)}
+\begin{frame}{Three Gain Computation Methods (Ogata Sec.\ 10-2)}
+  Let open-loop $\det(sI - A) = s^n + a_1 s^{n-1} + \dots + a_n$ and desired $\alpha_c(s) = \prod_{i=1}^n (s - \mu_i) = s^n + \alpha_1 s^{n-1} + \dots + \alpha_n$:
+  \vspace{0.1cm}
+  \footnotesize
+  \begin{enumerate}\setlength{\itemsep}{5pt}
+    \item \textbf{Direct Coefficient Matching ($n \le 3$):} Substitute $K = [k_1 \;\; \cdots \;\; k_n]$ into $\det(sI - A + BK) = \alpha_c(s)$ and match powers of $s$ to solve a linear system for $k_i$.
+    \item \textbf{Canonical Transformation ($T = \mathcal{C}W$):} Transform $x = T\hat{x}$ to Controllable Canonical Form using the symmetric matrix $W$ of open-loop $a_i$'s, yielding
+      \[
+        K = \begin{bmatrix} \alpha_n - a_n & \alpha_{n-1} - a_{n-1} & \cdots & \alpha_1 - a_1 \end{bmatrix} T^{-1}
+      \]
+    \item \textbf{Ackermann's Formula:} Derived by applying Cayley-Hamilton $\alpha_c(A - BK) = 0$:
+      \[
+        K = \begin{bmatrix} 0 & \cdots & 0 & 1 \end{bmatrix} \mathcal{C}^{-1} \alpha_c(A)
+      \]
+  \end{enumerate}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Choosing Desired Poles \& Limitations of State Feedback}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[1.\ Reference Prefilter $u = -Kx + N_r r$]
+      \begin{keybox}[Choosing Closed-Loop Poles (Stefani 9.2.2)]
         \scriptsize
-        Setting $\dot{x} = 0$ gives $y_{ss} = -C(A-BK)^{-1}B N_r r$. Choose
-        \[
-          N_r = \frac{-1}{C(A - BK)^{-1}B}
-        \]
-        so $y_{ss} = r$. \emph{Limitation:} sensitive to plant model errors and step disturbances.
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Dominant Pair:} Place $\mu_{1,2} = -\zeta\omega_n \pm j\omega_n\sqrt{1-\zeta^2}$ for $M_p$ and $t_s \approx 4/\zeta\omega_n$.
+          \item \textbf{Higher Poles:} Place $\mu_3,\dots,\mu_n$ $3\text{--}5\times$ further left in LHP for fast decay.
+          \item \textbf{Optimal Alternative:} LQR balances speed vs.\ actuator effort automatically.
+        \end{itemize}
       \end{keybox}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[2.\ Integral State Feedback (Type-1 Servo)]
+      \begin{keybox}[Practical Limitations (Stefani 9.2.3)]
         \scriptsize
-        Augment integrator $\dot{\xi} = r - y = r - Cx$, and set $u = -Kx + K_I \xi$:
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Actuator Saturation:} Poles too far left yield huge $K$, saturating actuators and amplifying noise.
+          \item \textbf{Zeros Unchanged:} State feedback shifts poles only; plant zeros remain fixed.
+          \item \textbf{Full State \& Disturbances:} Needs all states (or observer); pure $u=-Kx$ lacks integral action.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Tracking \& Servo Design: Prefilter vs.\ Type-1 Integral Servo}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[1.\ Reference Prefilter $u = -Kx + N_r r$]
+        \scriptsize
+        Setting $\dot{x}=0$ gives $y_{ss} = -C(A-BK)^{-1}B N_r r$. Choose
+        \[
+          N_r = \frac{-1}{C(A - BK)^{-1} B}
+        \]
+        so $y_{ss} = r$. \emph{Drawback:} relies on exact $(A,B,C)$ cancellation; nonzero error under model drift or step disturbances.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{keybox}[2.\ Type-1 Integral Augmented Servo (Ogata 10-4)]
+        \scriptsize
+        Augment integrator $\dot{\xi} = r - y = r - Cx$, $u = -Kx + K_I \xi$:
         \[
           \begin{bmatrix} \dot{x} \\ \dot{\xi} \end{bmatrix} =
-          \begin{bmatrix} A & 0 \\ -C & 0 \end{bmatrix}\begin{bmatrix} x \\ \xi \end{bmatrix} +
-          \begin{bmatrix} B \\ 0 \end{bmatrix} u + \begin{bmatrix} 0 \\ 1 \end{bmatrix} r
+          \underbrace{\begin{bmatrix} A & 0 \\ -C & 0 \end{bmatrix}}_{\hat{A}}
+          \begin{bmatrix} x \\ \xi \end{bmatrix} +
+          \underbrace{\begin{bmatrix} B \\ 0 \end{bmatrix}}_{\hat{B}} u +
+          \begin{bmatrix} 0 \\ 1 \end{bmatrix} r
         \]
-        Zero steady-state error despite parameter drift and constant disturbances (controllable if no zero of $G(s)$ is at $s=0$).
+        Design $\hat{K} = [K \;\; -K_I]$ on $(\hat{A},\hat{B})$. Controllable iff $(A,B)$ controllable and $\operatorname{rank}\!\begin{bmatrix} A & B \\ -C & 0 \end{bmatrix} = n+1$ (no plant zero at $s=0$).
       \end{keybox}
     \end{column}
   \end{columns}
@@ -76,37 +123,68 @@
 %----------------------------------------------------------------------
 \section{State Observers \& Separation Principle}
 
-\begin{frame}{Full-Order Luenberger Observer (Ogata Sec.\ 10-5, Ellis Ch.\ 10)}
-  \begin{keybox}[Observer Dynamics \& Error Equation]
+\begin{frame}{Full-Order Luenberger Observer (Ogata 10-5, Stefani 9.4)}
+  \begin{keybox}[Observer Dynamics \& Estimation Error]
     \footnotesize
+    Reconstruct $\hat{x} \in \R^n$ from $(u, y)$ using a plant copy plus output-error injection:
     \[
       \dot{\hat{x}} = A\hat{x} + Bu + L(y - C\hat{x}) = (A - LC)\hat{x} + Bu + Ly
     \]
-    Defining estimation error $e = x - \hat{x}$ and subtracting from $\dot{x} = Ax + Bu$ gives $\dot{e} = (A - LC)e$.
+    Defining error $e = x - \hat{x}$ and subtracting from $\dot{x} = Ax + Bu$ gives $\dot{e} = (A - LC)e$.
   \end{keybox}
-  \vspace{0.15cm}
+  \vspace{0.1cm}
   \footnotesize
   \begin{itemize}\setlength{\itemsep}{4pt}
-    \item \textbf{Existence:} $\lambda(A - LC)$ can be placed arbitrarily $\iff (A, C)$ is \textbf{observable} (Ackermann dual formula: $L = \phi_o(A)\,\mathcal{O}^{-1}[0,\dots,0,1]^T$).
-    \item \textbf{Pole Speed:} Typically place observer poles $2\text{--}5\times$ faster than controller poles (trade-off against measurement noise amplification).
-    \item \textbf{Ellis Physical Insight:} Blends high-frequency model prediction ($Bu$) with low-frequency sensor correction ($Ly$), eliminating sensor phase lag!
+    \item \textbf{Existence:} $\sigma(A - LC)$ can be placed arbitrarily $\iff (A, C)$ is \textbf{observable} (if unobservable modes are stable, $(A,C)$ is \emph{detectable}).
+    \item \textbf{Duality \& Ackermann Gain:} Since $\sigma(A - LC) = \sigma(A^T - C^T L^T)$,
+      $L = \alpha_o(A)\,\mathcal{O}^{-1}\begin{bmatrix}0 & \cdots & 0 & 1\end{bmatrix}^T$.
+    \item \textbf{Observer Bandwidth:} Typically choose observer poles $2\text{--}5\times$ faster than controller poles (trade-off against measurement noise amplification).
   \end{itemize}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Separation Principle (Exact Proof, Ogata Eq.\ 10-70)}
+\begin{frame}{Reduced-Order Luenberger Observer (Ogata 10-5, Stefani 9.5)}
+  When $m$ outputs $y = x_a \in \R^m$ are measured accurately, only $n - m$ states $x_b$ need estimation:
+  \vspace{0.08cm}
+  \footnotesize
+  \[
+    \begin{bmatrix} \dot{x}_a \\ \dot{x}_b \end{bmatrix} =
+    \begin{bmatrix} A_{aa} & A_{ab} \\ A_{ba} & A_{bb} \end{bmatrix}
+    \begin{bmatrix} x_a \\ x_b \end{bmatrix} +
+    \begin{bmatrix} B_a \\ B_b \end{bmatrix} u
+    \implies
+    \begin{cases}
+      \dot{x}_b = A_{bb} x_b + (A_{ba} y + B_b u) & \text{(state eq.)} \\
+      \dot{y} - A_{aa} y - B_a u = A_{ab} x_b & \text{(virtual output)}
+    \end{cases}
+  \]
+  \vspace{0.05cm}
+  \begin{keybox}[Derivative-Free Coordinates $\eta = \hat{x}_b - L_r y$]
+    \scriptsize
+    Substituting $\eta$ eliminates $\dot{y}$ (which would amplify sensor noise):
+    \[
+      \dot{\eta} = (A_{bb} - L_r A_{ab})\eta + \big[(A_{bb} - L_r A_{ab})L_r + A_{ba} - L_r A_{aa}\big]y + (B_b - L_r B_a)u, \qquad
+      \hat{x}_b = \eta + L_r y
+    \]
+    Error dynamics $\dot{e}_b = (A_{bb} - L_r A_{ab})e_b$ allow arbitrary $(n-m)$ poles $\iff (A_{bb}, A_{ab})$ is observable.
+  \end{keybox}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Separation Principle \& Observer-Controller Transfer Function}
   \begin{center}
-    \begin{tikzpicture}[scale=0.82]
+    \begin{tikzpicture}[scale=0.80, transform shape]
       \node (r) {\scriptsize $r$};
       \node[sum, right=0.45cm of r, minimum size=0.38cm] (s) {};
-      \node[branch, right=1.05cm of s] (bu) {};
-      \node[smallblock, right=0.55cm of bu] (plant) {Plant $(A,B,C)$};
-      \node[branch, right=0.45cm of plant] (by) {};
+      \node[branch, right=1.0cm of s] (bu) {};
+      \node[smallblock, right=0.6cm of bu] (plant) {Plant $(A,B,C)$};
+      \node[branch, right=0.5cm of plant] (by) {};
       \node[right=0.45cm of by] (y) {\scriptsize $y$};
-      \node[smallblock, below=0.5cm of plant, draw=AccentBlue] (obs) {\color{AccentBlue}Observer\\$(A-LC)$};
+      \node[smallblock, below=0.5cm of plant, draw=AccentBlue] (obs) {\color{AccentBlue}Observer $(A-LC)$};
       \node[smallblock, below=0.5cm of s, draw=AccentTeal] (K) {\color{AccentTeal}$K$};
+
       \draw[ctrl] (r) -- (s);
-      \draw[ctrl] (s) -- node[above, pos=0.38, font=\tiny]{$u$} (plant);
+      \draw[ctrl] (s) -- node[above, pos=0.35, font=\tiny]{$u$} (plant);
       \draw[ctrl] (plant) -- (y);
       \draw[ctrl] (by) |- (obs.east);
       \draw[ctrl] (bu) |- (obs.170);
@@ -114,57 +192,285 @@
       \draw[ctrlblue] (K) -- node[pos=0.82, right, font=\tiny]{$-$} (s);
     \end{tikzpicture}
   \end{center}
-  \begin{keybox}[Observed-State Feedback $u = -K\hat{x} = -K(x - e)$]
+  \begin{keybox}[Block-Triangular Eigenvalue Proof \& Compensator $G_c(s) = U(s)/(-Y(s))$]
     \scriptsize
-    In coordinates $[x,\; e]^T$, the $2n$-order closed-loop system is block upper-triangular:
+    With $u = -K\hat{x} = -K(x - e)$, the $2n$-order closed-loop system separates cleanly:
     \[
       \begin{bmatrix} \dot{x} \\ \dot{e} \end{bmatrix} =
       \begin{bmatrix} A - BK & BK \\ 0 & A - LC \end{bmatrix}
       \begin{bmatrix} x \\ e \end{bmatrix}
       \implies \det(sI - A_{\text{cl}}) = \det(sI - A + BK)\cdot\det(sI - A + LC)
     \]
-    Controller gain $K$ and observer gain $L$ can be designed \textbf{completely independently}!
+    Equivalently, $\dot{\hat{x}} = (A - BK - LC)\hat{x} + Ly$ yields dynamic compensator $G_c(s) = K(sI - A + BK + LC)^{-1}L$.\\
+    \emph{Caution:} $A - BK - LC$ itself may have RHP poles even when $A-BK$ and $A-LC$ are stable—always verify GM/PM!
   \end{keybox}
 \end{frame}
 
 %----------------------------------------------------------------------
-\section{Quadratic Optimal Control (LQR)}
+\begin{frame}{Practical Luenberger Observer in Motion Control (Ellis Ch.\ 10)}
+  Physical sensors $G_s(s)$ introduce \textbf{phase lag} (eroding PM) and \textbf{noise}. Ellis reveals how a Luenberger observer fuses two complementary estimators:
+  \vspace{0.1cm}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.82, transform shape]
+      \node (y) {\scriptsize $Y(s)$};
+      \node[smallblock, right=0.45cm of y] (gsinv) {$G_{s,\text{est}}^{-1}(s)$};
+      \node[smallblock, right=0.5cm of gsinv, draw=AccentBlue] (lpf) {\color{AccentBlue}LPF: $\dfrac{L_{\text{obs}}}{1+L_{\text{obs}}}$};
+      \node[sum, right=0.6cm of lpf, yshift=-0.65cm] (sum) {};
+      \node[right=0.5cm of sum] (co) {\scriptsize $C_o(s)$};
 
-\begin{frame}{Linear Quadratic Regulator (LQR) (Ogata Sec.\ 10-8)}
-  Minimize the infinite-horizon quadratic cost ($Q = Q^T \succeq 0,\; R = R^T \succ 0$):
+      \node[below=1.0cm of y] (pc) {\scriptsize $PC(s)$};
+      \node[smallblock, right=0.45cm of pc] (gp) {$G_{p,\text{est}}(s)$};
+      \node[smallblock, right=0.5cm of gp, draw=AccentTeal] (hpf) {\color{AccentTeal}HPF: $\dfrac{1}{1+L_{\text{obs}}}$};
+
+      \draw[ctrl] (y) -- (gsinv);
+      \draw[ctrl] (gsinv) -- (lpf);
+      \draw[ctrlblue] (lpf) -| node[pos=0.9, right, font=\tiny]{$+$} (sum.north);
+      \draw[ctrl] (pc) -- (gp);
+      \draw[ctrl] (gp) -- (hpf);
+      \draw[ctrl] (hpf) -| node[pos=0.9, right, font=\tiny]{$+$} (sum.south);
+      \draw[ctrl] (sum) -- (co);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.08cm}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{3pt}
+    \item \textbf{Loop Form vs.\ Filter Form ($L_{\text{obs}} = G_{p,\text{est}} G_{co} G_{s,\text{est}}$):} Loop form updates $\dot{\hat{x}}$ via PI/PID compensator $G_{co}$ (computationally cheap, observes disturbances); filter form explains the physics:
+    \item \textbf{Complementary Fusion:} Sensor $Y(s)$ anchors low frequencies (eliminating model drift), while model $PC(s)$ drives high frequencies (eliminating sensor phase lag!).
+  \end{itemize}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Linear Quadratic Regulator (LQR)}
+
+\begin{frame}{LQR Formulation \& Algebraic Riccati Equation (Ogata 10-8)}
+  {\footnotesize Minimize the infinite-horizon cost ($Q = Q^T \succeq 0$, $R = R^T \succ 0$, $(A,B)$ stabilizable, $(A,Q^{1/2})$ detectable):}
   \[
-    J = \int_0^\infty \big(x(t)^T Q x(t) + u(t)^T R u(t)\big)\,dt \quad \text{subject to } \dot{x} = Ax + Bu
+    J = \int_0^\infty \big(x(t)^T Q x(t) + u(t)^T R u(t)\big)\,dt \qquad \text{subject to } \dot{x} = Ax + Bu
   \]
-  \vspace{0.05cm}
-  \begin{keybox}[Optimal Solution via Lyapunov / Algebraic Riccati Equation (ARE)]
-    \footnotesize
-    Assume $V(x) = x^T P x$ ($P = P^T \succ 0$) gives $J = x(0)^T P x(0)$. Completing the square in $K$ yields:
+  \begin{keybox}[Completing the Square \& Continuous Algebraic Riccati Equation (CARE)]
+    \scriptsize
+    Set $V(x) = x^T P x$ ($P = P^T \succ 0$) so $J = x(0)^T P x(0)$. Factoring $R = T^T T$ and completing the square in $(A-BK)^T P + P(A-BK) = -(Q + K^T R K)$ gives:
     \[
-      u^*(t) = -K x(t), \qquad K = R^{-1} B^T P
+      A^T P + PA + \big(TK - (T^T)^{-1}B^T P\big)^T \big(TK - (T^T)^{-1}B^T P\big) - PBR^{-1}B^T P + Q = 0
     \]
-    where $P \succ 0$ is the unique stabilizing solution of the \textbf{ARE}:
+    Setting the squared term to zero yields the \textbf{unique optimal law} $u^*(t) = -Kx(t)$:
     \[
-      A^T P + PA - PBR^{-1}B^T P + Q = 0
+      K = R^{-1} B^T P, \qquad A^T P + PA - PBR^{-1}B^T P + Q = 0 \quad\text{(CARE)}
     \]
   \end{keybox}
   \scriptsize
-  \textbf{Kalman's Guaranteed Margins:} Every LQR design guarantees $\text{PM} \ge 60^\circ$ and $\text{GM} \in (\tfrac{1}{2}, \infty)$.
+  \textbf{Bryson's Rule:} Set diagonal weights $Q_{ii} = 1/x_{i,\max}^2$ and $R_{jj} = 1/u_{j,\max}^2$ to normalize state vs.\ input penalties.
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Worked Example: LQR for Double Integrator (Ogata Ex.\ 10-9)}
-  Given $\dot{x} = \begin{bmatrix} 0 & 1 \\ 0 & 0 \end{bmatrix}x + \begin{bmatrix} 0 \\ 1 \end{bmatrix}u$,\; $Q = \begin{bmatrix} 1 & 0 \\ 0 & \mu \end{bmatrix}$ ($\mu \ge 0$),\; $R = 1$:
-  \vspace{0.15cm}
+\begin{frame}{LQR Guaranteed Margins \& Return Difference Inequality (Stefani 10.2)}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{keybox}[Kalman's Return Difference Inequality]
+        \scriptsize
+        For SISO $G_{\text{LQR}}(s) = K(sI - A)^{-1}B$ with $R = r > 0$, evaluating the CARE at $s = j\omega$ gives ($\forall \omega \in \R$):
+        \[
+          |1 + G_{\text{LQR}}(j\omega)|^2 = 1 + \frac{1}{r} \|Q^{1/2}(j\omega I - A)^{-1}B\|_2^2 \ge 1
+        \]
+      \end{keybox}
+      \vspace{0.02cm}
+      \scriptsize
+      \begin{itemize}\setlength{\itemsep}{2.5pt}
+        \item \textbf{Geometric Meaning:} Nyquist curve $G_{\text{LQR}}(j\omega)$ stays strictly \emph{outside} the unit disk centered at $-1 + j0$.
+        \item \textbf{Guaranteed Margins (State Feedback):}
+          $\text{PM} \ge 60^\circ$,\; $\text{GM} \in \big[\tfrac{1}{2},\; \infty\big)$ ($-6\text{ dB}$ to $+\infty$).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.72, transform shape]
+          \draw[->, InkDark] (-2.3,0) -- (1.0,0) node[right, font=\tiny]{Re};
+          \draw[->, InkDark] (0,-1.85) -- (0,1.05) node[above, font=\tiny]{Im};
+          \draw[fill=AccentRed!10, draw=AccentRed, dashed, thick] (-1.1,0) circle (1.1);
+          \draw[dashed, BorderGray] (0,0) circle (1.1);
+          \fill[AccentRed] (-1.1,0) circle (2pt) node[above left, font=\tiny, AccentRed]{$-1$};
+          \draw[very thick, AccentBlue, postaction={decorate},
+            decoration={markings, mark=at position 0.45 with {\arrow{Stealth}}}]
+            (0.35,-1.7) .. controls (-0.1,-1.45) and (-0.25,-0.88) .. (-0.55,-0.95) .. controls (-0.2,-0.45) and (-0.05,-0.12) .. (0,0);
+          \draw[InkMuted, thin] (0,0) -- (-0.55,-0.95);
+          \node[font=\tiny, AccentTeal] at (-0.32,-0.28) {$60^\circ$};
+          \node[font=\tiny, AccentBlue] at (0.6,-1.35) {$G_{\text{LQR}}(j\omega)$};
+        \end{tikzpicture}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Chang-Letov Optimal Root Locus (Stefani Sec.\ 10.2.3)}
+  {\scriptsize For SISO $G(s) = N(s)/D(s)$ with $Q = q C^T C$ and $R = r$ ($\rho \triangleq q/r \ge 0$):}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \begin{keybox}[Symmetric Optimal Root Locus]
+        \scriptsize
+        Closed-loop poles of $A - BK$ are the \textbf{$n$ LHP roots} of $1 + \rho\,G(s)G(-s) = 0$:\\[1pt]
+        \centerline{$D(s)D(-s) + \rho\, N(s)N(-s) = 0$}
+      \end{keybox}
+      \scriptsize
+      \begin{itemize}\setlength{\itemsep}{1pt}
+        \item \textbf{$\rho \to 0$ (Expensive Control):} Poles stay at stable open-loop poles (RHP poles reflect across $j\omega$-axis).
+        \item \textbf{$\rho \to \infty$ (Cheap Control):} $m$ poles approach stable zeros (or reflected RHP zeros); remaining $n - m$ poles form a \textbf{Butterworth semicircle} of radius $\rho^{1/(2(n-m))}$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.66, transform shape]
+          \draw[->, InkDark] (-1.9,0) -- (1.9,0) node[right, font=\tiny]{Re};
+          \draw[->, InkDark] (0,-1.6) -- (0,1.6) node[above, font=\tiny]{Im};
+          \draw[dashed, BorderGray] (0,0) circle (1.35);
+          \draw[very thick, AccentBlue, ->] (0,0) -- (-0.95,0.95);
+          \draw[very thick, AccentBlue, ->] (0,0) -- (-0.95,-0.95);
+          \draw[very thick, BorderGray, dashed, ->] (0,0) -- (0.95,0.95);
+          \draw[very thick, BorderGray, dashed, ->] (0,0) -- (0.95,-0.95);
+          \fill[AccentRed] (0,0) circle (2pt);
+          \node[font=\tiny, AccentBlue] at (-1.15,1.3) {LHP poles};
+          \node[font=\tiny, InkMuted] at (1.15,1.3) {RHP mirror};
+          \node[font=\tiny, AccentTeal] at (-0.98,-0.22) {$45^\circ$};
+        \end{tikzpicture}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{LQG, LTR \& Robust Control}
+
+\begin{frame}{Kalman Filter, LQG \& Doyle's Critique (Stefani 10.3--10.4)}
+  Consider stochastic plant $\dot{x} = Ax + Bu + Gw$,\; $y = Cx + v$ ($w \sim (0, Q_w),\; v \sim (0, R_v)$ white noise):
+  \vspace{0.08cm}
   \footnotesize
-  \begin{enumerate}\setlength{\itemsep}{4pt}
-    \item Substitute symmetric $P = \begin{bmatrix} p_{11} & p_{12} \\ p_{12} & p_{22} \end{bmatrix}$ into $A^T P + PA - PBR^{-1}B^T P + Q = 0$:
+  \begin{itemize}\setlength{\itemsep}{4pt}
+    \item \textbf{Kalman-Bucy Filter (Optimal Observer):} Minimizes $\mathbb{E}[\|x - \hat{x}\|^2]$ using gain $L_f = P_f C^T R_v^{-1}$:
       \[
-        1 - p_{12}^2 = 0,\qquad p_{11} - p_{12}p_{22} = 0,\qquad \mu + 2p_{12} - p_{22}^2 = 0
+        \dot{\hat{x}} = A\hat{x} + Bu + L_f(y - C\hat{x}), \qquad
+        A P_f + P_f A^T - P_f C^T R_v^{-1} C P_f + G Q_w G^T = 0
       \]
-    \item Requiring $P \succ 0$ selects $p_{12} = 1$,\; $p_{22} = \sqrt{\mu + 2}$,\; $p_{11} = \sqrt{\mu + 2}$.
-    \item Optimal LQR gain: $K = R^{-1}B^T P = \begin{bmatrix} p_{12} & p_{22} \end{bmatrix} = \begin{bmatrix} 1 & \sqrt{\mu + 2} \end{bmatrix}$.
-    \item Closed-loop polynomial: $s^2 + \sqrt{\mu+2}\,s + 1 = 0 \implies \omega_n = 1$,\; $\zeta = \frac{1}{2}\sqrt{\mu+2} \ge \frac{1}{\sqrt{2}}$!
+    \item \textbf{LQG Separation Theorem:} Minimizing $\mathbb{E}\!\left[\int_0^\infty (x^T Q x + u^T R u)\,dt\right]$ separates into LQR gain $K$ (using $Q, R$) and Kalman gain $L_f$ (using $Q_w, R_v$).
+  \end{itemize}
+  \vspace{0.08cm}
+  \begin{takeaway}
+    \textbf{Doyle's Famous 1978 Critique:} Pure LQR guarantees $\text{PM} \ge 60^\circ$ and $\text{GM} \in [\frac{1}{2}, \infty)$, \emph{but LQG has NO guaranteed stability margins!} Arbitrarily small plant perturbations can destabilize an LQG loop.
+  \end{takeaway}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Loop Transfer Recovery (LTR) (Stefani Sec.\ 10.6)}
+  {\footnotesize How do we restore LQR's $60^\circ$ phase margin and $\infty$ gain margin when using an observer?}
+  \vspace{0.06cm}
+  \begin{keybox}[LQG / LTR Procedure (Minimum-Phase Plants)]
+    \scriptsize
+    \begin{enumerate}\setlength{\itemsep}{3pt}
+      \item \textbf{Step 1 (Target Loop):} Design full-state LQR gain $K$ so $G_{\text{LQR}}(s) = K(sI - A)^{-1}B$ has desired bandwidth and guaranteed margins.
+      \item \textbf{Step 2 (Recover at Plant Input):} Inject fictitious process noise along input $B$ via
+        $Q_w(q) = Q_{w,0} + q^2 B B^T \;(q \to \infty)$ in the Filter CARE to compute $L_f(q)$.
+      \item \textbf{Recovery Theorem:} As $q \to \infty$ (for minimum-phase $(A,B,C)$), the observer-based loop transfer $G_c(s)G(s)$ converges pointwise to $K(sI - A)^{-1}B$, recovering LQR's robustness!
+    \end{enumerate}
+  \end{keybox}
+  \vspace{0.04cm}
+  {\scriptsize\emph{Trade-off:} Large $q$ pushes observer gains high, sacrificing high-frequency sensor noise rejection (and RHP zeros limit recovery).}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Robust Control \& $H_\infty$ Mixed-Sensitivity (Ogata 10-9, Stefani 10.5, 10.7)}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item \textbf{Unstructured Multiplicative Uncertainty:} True plant $\tilde{G} = G(1 + \Delta_m)$, $\|\Delta_m\|_\infty \le |W_m(j\omega)|$.
+        \item \textbf{Small Gain Theorem:} Loop of stable $M(s)$ and $\Delta(s)$ is internally stable if $\|\Delta(s)M(s)\|_\infty < 1$, where $\|F\|_\infty \triangleq \sup_\omega \bar{\sigma}[F(j\omega)]$.
+        \item \textbf{Mixed-Sensitivity ($S = \frac{1}{1+KG},\; T = \frac{KG}{1+KG}$):}
+          \[
+            \left\|\begin{bmatrix} W_m(s)\,T(s) \\ W_s(s)\,S(s) \end{bmatrix}\right\|_\infty < 1
+          \]
+          Shapes tracking ($|S| < |W_s|^{-1}$ at low $\omega$) and robust stability ($|T| < |W_m|^{-1}$ at high $\omega$).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \vspace{0.15cm}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.88, transform shape]
+          \node[block, minimum width=1.8cm, minimum height=1.5cm] (P) {$P(s)$\\{\tiny Generalized Plant}};
+          \node[smallblock, below=0.75cm of P, draw=AccentBlue, minimum width=1.4cm] (K) {\color{AccentBlue}$K(s)$};
+          \node[left=0.8cm of P, yshift=0.35cm] (w) {\scriptsize $w$};
+          \node[right=0.8cm of P, yshift=0.35cm] (z) {\scriptsize $z$};
+
+          \draw[ctrl] (w) -- (P.155);
+          \draw[ctrl] (P.25) -- (z);
+          \draw[ctrl] (P.-25) -- ++(0.65,0) |- node[pos=0.25, right, font=\tiny]{$y$} (K.east);
+          \draw[ctrlblue] (K.west) -- ++(-0.65,0) |- node[pos=0.25, left, font=\tiny]{$u$} (P.-155);
+        \end{tikzpicture}
+      \end{center}
+      \scriptsize
+      Linear fractional map $T_{zw}(s) = P_{11} + P_{12}K(I - P_{22}K)^{-1}P_{21}$, solved via two Riccati equations or LMIs.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\section{Worked Examples}
+
+\begin{frame}{Worked Example 1: Ackermann Pole Placement \& Observer (Ogata Ex.\ 10-7)}
+  {\scriptsize Given linearized pendulum $A = \begin{bmatrix} 0 & 1 \\ 20.6 & 0 \end{bmatrix}$, $B = \begin{bmatrix} 0 \\ 1 \end{bmatrix}$, $C = \begin{bmatrix} 1 & 0 \end{bmatrix}$ ($\mathcal{C} = \begin{bmatrix} 0 & 1 \\ 1 & 0 \end{bmatrix},\; \mathcal{O} = I_2$):}
+  \vspace{0.06cm}
+  \scriptsize
+  \begin{enumerate}\setlength{\itemsep}{2pt}
+    \item \textbf{Controller Poles} at $\mu_{1,2} = -1.8 \pm j2.4 \implies \alpha_c(s) = s^2 + 3.6s + 9$:
+      \[
+        K = \begin{bmatrix} 0 & 1 \end{bmatrix}\mathcal{C}^{-1}\big(A^2 + 3.6A + 9I\big)
+        = \begin{bmatrix} 1 & 0 \end{bmatrix}\begin{bmatrix} 29.6 & 3.6 \\ 74.16 & 29.6 \end{bmatrix}
+        = \begin{bmatrix} 29.6 & 3.6 \end{bmatrix}
+      \]
+    \item \textbf{Observer Poles} at $\nu_{1,2} = -8, -8 \implies \alpha_o(s) = s^2 + 16s + 64$:
+      \[
+        L = \big(A^2 + 16A + 64I\big)\mathcal{O}^{-1}\begin{bmatrix} 0 \\ 1 \end{bmatrix}
+        = \begin{bmatrix} 84.6 & 16 \\ 329.6 & 84.6 \end{bmatrix}\begin{bmatrix} 0 \\ 1 \end{bmatrix}
+        = \begin{bmatrix} 16 \\ 84.6 \end{bmatrix}
+      \]
+    \item \textbf{Resulting Compensator:} $G_c(s) = K(sI - A + BK + LC)^{-1}L = \dfrac{778.16 s + 3690.72}{s^2 + 19.6 s + 151.2}$.
   \end{enumerate}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Worked Example 2: Exact LQR for Double Integrator (Ogata Ex.\ 10-9)}
+  Given $\dot{x} = \begin{bmatrix} 0 & 1 \\ 0 & 0 \end{bmatrix}x + \begin{bmatrix} 0 \\ 1 \end{bmatrix}u$,\; $Q = \begin{bmatrix} 1 & 0 \\ 0 & \mu \end{bmatrix}$ ($\mu \ge 0$),\; $R = 1$:
+  \vspace{0.1cm}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \footnotesize
+      \begin{enumerate}\setlength{\itemsep}{3pt}
+        \item Solve $A^T P + PA - PBR^{-1}B^T P + Q = 0$ with $P = \begin{bmatrix} p_{11} & p_{12} \\ p_{12} & p_{22} \end{bmatrix}$:
+          \[
+            1 - p_{12}^2 = 0,\quad p_{11} - p_{12}p_{22} = 0,\quad \mu + 2p_{12} - p_{22}^2 = 0
+          \]
+        \item Requiring $P \succ 0$ selects $p_{12} = 1$,\; $p_{11} = p_{22} = \sqrt{\mu + 2}$.
+        \item Optimal gain: $K = R^{-1}B^T P = \begin{bmatrix} 1 & \sqrt{\mu + 2} \end{bmatrix}$.
+        \item Closed-loop: $s^2 + \sqrt{\mu+2}\,s + 1 = 0 \implies \omega_n = 1$,\; $\zeta = \frac{\sqrt{\mu+2}}{2} \ge \frac{1}{\sqrt{2}}$!
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{center}
+        \begin{tikzpicture}
+          \begin{axis}[
+            width=5.6cm, height=3.8cm,
+            xmin=0, xmax=7, ymin=0, ymax=1.25,
+            xlabel={\scriptsize $t$ (s)}, ylabel={\scriptsize $x_1(t),\; x(0)=[1,0]^T$},
+            axis lines=left, grid=major, grid style={BorderGray!50},
+            legend style={font=\tiny, at={(0.98,0.96)}, anchor=north east, draw=BorderGray}
+          ]
+            \addplot[AccentBlue, very thick, domain=0:7, samples=80] {exp(-0.7071*x)*(cos(deg(0.7071*x)) + sin(deg(0.7071*x)))};
+            \addlegendentry{$\mu = 0$ ($\zeta=0.707$)}
+            \addplot[AccentTeal, very thick, dashed, domain=0:7, samples=80] {exp(-x)*(1 + x)};
+            \addlegendentry{$\mu = 2$ ($\zeta=1.0$)}
+          \end{axis}
+        \end{tikzpicture}
+      \end{center}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \end{document}
